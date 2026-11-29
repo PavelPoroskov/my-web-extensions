@@ -20,7 +20,7 @@ import {
   isDatedFolderTitle,
   makeCompareDatedTitleWithFixed,
   mergeFolderTitle,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   rootFolders,
 } from './root-folders.js';

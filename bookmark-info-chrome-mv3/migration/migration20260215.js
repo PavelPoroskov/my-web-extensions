@@ -1,6 +1,6 @@
 import {
   isDate,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   updateFolderIgnoreInController,
 } from '../bookmark-controller-api/index.js'

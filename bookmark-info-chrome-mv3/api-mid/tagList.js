@@ -1,6 +1,6 @@
 import {
   getTitleDetails,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   USER_OPTION,
   INTERNAL_VALUES,

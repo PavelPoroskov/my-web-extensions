@@ -1,6 +1,6 @@
 import {
   isDescriptiveFolderTitle,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   moveFolderContentToStart,
   removeFolder,

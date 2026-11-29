@@ -4,7 +4,7 @@ import {
   isChangesInDirectives,
   normalizeTitle,
   trimTitle,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   moveFolderContentToStart,
   removeFolder,

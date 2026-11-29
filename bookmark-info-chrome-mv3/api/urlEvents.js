@@ -15,7 +15,7 @@ import {
 } from '../bookmark-controller-api/bookmark-ignore.js'
 import {
   getTitleForPattern,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 
 function makeIsTitleMatchForEvents(patternList) {
   const isFnList = []

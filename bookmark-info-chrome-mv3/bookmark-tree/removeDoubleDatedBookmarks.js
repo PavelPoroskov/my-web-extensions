@@ -11,7 +11,7 @@ import {
   compareDatedTitle,
   getDatedTemplate,
   isDatedFolderTitle,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 
 async function getDated({ parentId }) {
   const datedList = []

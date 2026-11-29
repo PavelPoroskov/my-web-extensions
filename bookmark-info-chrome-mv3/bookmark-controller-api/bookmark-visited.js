@@ -1,7 +1,7 @@
 import {
   DATED_TEMPLATE_OPENED,
   DATED_TEMPLATE_VISITED,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   getDatedBookmarkList,
   removeDatedBookmarksForTemplate,

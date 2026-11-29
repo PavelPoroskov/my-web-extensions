@@ -4,7 +4,7 @@ import {
 import {
   isDatedTitleForTemplate,
   compareDatedTitle,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   removeBookmark,
 } from './bookmark-ignore.js';

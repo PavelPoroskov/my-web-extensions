@@ -8,7 +8,7 @@ import {
   isDatedFolderTemplate,
   getDatedTitle,
   isVisitedDatedTemplate,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   folderCreator,
 } from '../folder-creator-api/index.js';

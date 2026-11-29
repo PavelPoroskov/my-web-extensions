@@ -8,7 +8,7 @@ import {
   trimLowSingular,
   trimTitle,
   getTitleDetails,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   makeLogFunction,
 } from '../api-low/index.js';

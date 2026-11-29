@@ -1,7 +1,7 @@
 import {
   normalizeTitle,
   getTitleDetails,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 import {
   rootFolders,
 } from '../folder-creator-api/index.js'

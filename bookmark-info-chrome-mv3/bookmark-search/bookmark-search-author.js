@@ -7,6 +7,9 @@ import {
 import {
   formatColorDirectiveValue,
 } from '../shared/color.js'
+import {
+  isVisitedDatedTitle,
+} from '../folder-title/index.js'
 
 export async function getAuthorBookmarkList({ url, pathnamePattern }) {
   const {
@@ -26,6 +29,7 @@ export async function getAuthorBookmarkList({ url, pathnamePattern }) {
 
   return listWithParent
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
+    .filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
     .map((bookmark) => ({
         id: bookmark.id,
         url: bookmark.url,

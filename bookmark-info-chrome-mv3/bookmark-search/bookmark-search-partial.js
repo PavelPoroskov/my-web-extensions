@@ -8,6 +8,9 @@ import {
   formatColorDirectiveValue,
 } from '../shared/color.js'
 import {
+  isVisitedDatedTitle,
+} from '../folder-title/index.js'
+import {
   makeLogFunction,
 } from '../api-low/index.js'
 
@@ -40,6 +43,7 @@ export async function getPartialBookmarkList({ url, exactBkmIdList = [] }) {
 
   return listWithParent
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
+    .filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
     .map((bookmark) => ({
         id: bookmark.id,
         url: bookmark.url,

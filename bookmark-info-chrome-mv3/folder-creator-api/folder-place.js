@@ -5,7 +5,7 @@ import {
 
   isDatedFolderTitle,
   isDatedServiceTitle,
-} from '../folder-api/index.js';
+} from '../folder-title/index.js';
 
 export function getFolderInfo(title) {
 

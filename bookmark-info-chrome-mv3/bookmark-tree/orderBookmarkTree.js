@@ -5,7 +5,7 @@ import {
   isDatedFolderTitle,
   isDatedServiceTitle,
   isTitleHasDirectives,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   folderCreator,
   rootFolders,

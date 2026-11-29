@@ -25,11 +25,11 @@ await createFileForFirefox(
     'api-low/nodeTaskQueue.js',
     'api-low/index.js',
 
-    'folder-api/folder-title-directives.js',
-    'folder-api/special-folders.js',
-    'folder-api/folder-title-dated.js',
-    'folder-api/folder-title.js',
-    'folder-api/index.js',
+    'folder-title/folder-title-directives.js',
+    'folder-title/special-folders.js',
+    'folder-title/folder-title-dated.js',
+    'folder-title/folder-title.js',
+    'folder-title/index.js',
 
     'api-mid/extensionSettings.js', // dependencies: storage.api.js, log.api.js
     'api-mid/page.api.js',

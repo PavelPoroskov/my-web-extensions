@@ -11,9 +11,8 @@ import {
   isSupportedProtocol,
 } from '../url-api/index.js'
 import {
-  isVisitedDatedTitle,
   isVisitedDatedTemplate,
-} from '../folder-api/index.js'
+} from '../folder-title/index.js'
 import {
   getHistoryInfo,
 } from './history.api.js'
@@ -43,11 +42,9 @@ async function showVisits({ tabId, url }) {
 }
 
 async function showPartialBookmarks({ tabId, url, exactBkmIdList }) {
-  const bookmarkList = await getPartialBookmarkList({ url, exactBkmIdList })
-  const filteredList = bookmarkList.filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
-
+  const partialBookmarkList = await getPartialBookmarkList({ url, exactBkmIdList })
   const data = {
-    partialBookmarkList: filteredList,
+    partialBookmarkList,
   }
   logUTB('showPartialBookmarks () 99 sendMessage', tabId, data);
   await page.updateBookmarkInfoInPage({ tabId, data })
