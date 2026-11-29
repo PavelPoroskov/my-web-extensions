@@ -6,7 +6,7 @@ import {
 } from '../api/urlEvents.js'
 import {
   isDatedFolderTemplate,
-  getDatedTitle,
+  getNewDatedTitle,
   isVisitedDatedTemplate,
 } from '../folder-title/index.js';
 import {
@@ -68,7 +68,7 @@ async function createBookmarkWithParentId({ parentId, url, title, parentTitle: i
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
-    const datedTitle = getDatedTitle(parentTitle)
+    const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await createBookmarkWithApi({ parentId: datedFolder.id, url, title })
     await removePreviousDatedBookmarks({ url, template: parentTitle })
@@ -91,7 +91,7 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
-    const datedTitle = getDatedTitle(parentTitle)
+    const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await moveBookmarkIgnoreInController({
       id,

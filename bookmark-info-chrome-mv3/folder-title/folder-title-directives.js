@@ -118,6 +118,36 @@ export function isChangesInDirectives({ oldDirectives, newDirectives }) {
   return false
 }
 
+export function mergeFolderTitle({ oldTitle, newTitle }) {
+  const {
+    onlyTitle: oldOnlyTitle,
+    objDirectives: objOldDirectives,
+  } = getTitleDetails(oldTitle)
+
+  const {
+    onlyTitle: newOnlyTitle,
+    objDirectives: objNewDirectives,
+  } = getTitleDetails(newTitle)
+
+  const oldBigLetterN = oldOnlyTitle.replace(/[^A-Z]+/g, "").length
+  const newBigLetterN = newOnlyTitle.replace(/[^A-Z]+/g, "").length
+
+  const oldDashN = oldOnlyTitle.replace(/[^-]+/g,"").length
+  const newDashN = newOnlyTitle.replace(/[^-]+/g,"").length
+
+  const isUseNewTitle = oldBigLetterN < newBigLetterN || newDashN < oldDashN
+  const actualOnlyTitle = isUseNewTitle ? newOnlyTitle : oldOnlyTitle
+
+  const hasChangesInDirectives = isChangesInDirectives({ oldDirectives: objOldDirectives, newDirectives: objNewDirectives })
+
+  if (hasChangesInDirectives || isUseNewTitle) {
+    const objSumDirectives = Object.assign({}, objOldDirectives, objNewDirectives)
+    const mergedTitle = getTitleWithDirectives({ onlyTitle: actualOnlyTitle, objDirectives: objSumDirectives })
+
+    return mergedTitle
+  }
+}
+
 export function makeIsTitleMatch({ title, normalizeFn = (str) => str }) {
   const onlyTitlePattern = getTitleDetails(title).onlyTitle
   const normalizedPattern = normalizeFn(onlyTitlePattern)

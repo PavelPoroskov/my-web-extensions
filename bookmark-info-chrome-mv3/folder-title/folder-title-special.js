@@ -7,9 +7,10 @@ export const DATED_ROOT_NEW_FOLDER_TITLE = '@D new'
 export const DATED_ROOT_OLD_FOLDER_TITLE = '@D old'
 export const DATED_ROOT_SERVICE_FOLDER_TITLE = '@D service'
 export const UNCLASSIFIED_TITLE = '@ unclassified'
-// export const CONTINUE_TITLE = 'continue'
 
 export const DATED_TEMPLATE_OPENED = 'opened @D'
 export const DATED_TEMPLATE_VISITED = 'visited @D'
-// export const DATED_TEMPLATE_SELECTED = 'selected @D'
 export const DATED_TEMPLATE_DONE = 'DONE @D'
+
+export const DATED_TEMPLATE_SELECTED = 'selected @D'
+export const DATED_TEMPLATE_CONTINUE = 'continue @D'

@@ -6,7 +6,7 @@ import {
   DATED_TEMPLATE_VISITED,
   DATED_TEMPLATE_OPENED,
   DATED_TEMPLATE_DONE,
-} from './special-folders.js';
+} from './folder-title-special.js';
 
 const datedTemplatesInDatedRootServiceSet = new Set([
   DATED_TEMPLATE_VISITED,
@@ -58,7 +58,7 @@ export function isDatedFolderTemplate(folderTitle) {
   return objDirectives['@D'] !== undefined && 0 < onlyTitle.length
 }
 
-export function getDatedTitle(datedTemplate) {
+export function getNewDatedTitle(datedTemplate) {
   const { onlyTitle }  = getTitleDetails(datedTemplate)
   const fixedPart = onlyTitle
 
@@ -157,4 +157,17 @@ export function isVisitedDatedTitle(title) {
     (title.startsWith('visited ') && isDatedTitleForTemplate({ title, template: DATED_TEMPLATE_VISITED }))
     || (title.startsWith('opened ') && isDatedTitleForTemplate({ title, template: DATED_TEMPLATE_OPENED }))
   )
+}
+
+export const getTitleForPattern = (title) => {
+  let result
+
+  if (isDatedFolderTitle(title)) {
+    const datedTemplate = getDatedTemplate(title)
+    result = getTitleDetails(datedTemplate).onlyTitle
+  } else {
+    result = getTitleDetails(title).onlyTitle
+  }
+
+  return result
 }
