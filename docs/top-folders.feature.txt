@@ -40,3 +40,7 @@ maybe issue with chrome itself
   ff
     add bookmark from user input: Issue
     add bookmark from recent list: Ok
+
+8) BUG removed bkm from 'Bar/news' is restored from 'Others/news #top'
+    solution 1) on removing from Bar/news remove from 'Others/news #top'
+    solution 2) do not sync from 'Others/news #top' to 'Bar/news'
