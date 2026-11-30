@@ -5,57 +5,68 @@ import {
 
 const logUU = makeLogFunction({ module: 'getUrlFromUrl' })
 
+function checkUrl(url) {
+  let resultUrl
+
+  try {
+    const o = new URL(url)
+
+    if (o) {
+      resultUrl = url
+    }
+  // eslint-disable-next-line no-unused-vars
+  } catch (e)
+  // eslint-disable-next-line no-empty
+  {}
+
+  return resultUrl
+}
+
 export async function getUrlFromUrl() {
   logUU('getUrlFromUrl () 00')
 
   const tabs = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
   const [activeTab] = tabs;
 
-  if (activeTab?.id && activeTab?.url) {
-    let testUrl
-    let resultUrl
-    const oUrl = new URL(activeTab.url)
-    logUU('getUrlFromUrl () 11 oUrl', oUrl)
-    const { hostname } = oUrl
-    const baseDomain = hostname.split('.').slice(-2).join('.')
+  if (!(activeTab?.id && activeTab?.url)) {
+    return
+  }
 
-    try {
-      switch (baseDomain) {
-        case '9gag.com': {
-          testUrl = oUrl.hash.split('#').at(1)
+  let resultUrl
+  const oUrl = new URL(activeTab.url)
 
-          break
-        }
-        case 'dev.to': {
-          const decoded = decodeURIComponent(oUrl.pathname)
-          const i = decoded.indexOf('https://')
+  logUU('getUrlFromUrl () 11 oUrl', oUrl)
+  const { hostname } = oUrl
+  const baseDomain = hostname.split('.').slice(-2).join('.')
 
-          if (-1 < i) {
-            testUrl = decoded.slice(i)
-          }
+  if (baseDomain == '9gag.com') {
+    const sampleUrl = oUrl.hash.split('#').at(1)
+    resultUrl = checkUrl(sampleUrl)
+  }
 
-          break
-        }
-      }
+  if (baseDomain == 'dev.to') {
+    const decoded = decodeURIComponent(oUrl.pathname)
+    const i = decoded.indexOf('https://')
 
-      if (testUrl) {
-        const o = new URL(testUrl)
-
-        if (o) {
-          resultUrl = testUrl
-        }
-      }
-
-      // eslint-disable-next-line no-unused-vars
-    } catch (e)
-    // eslint-disable-next-line no-empty
-    {
-
+    if (-1 < i) {
+      const sampleUrl = decoded.slice(i)
+      resultUrl = checkUrl(sampleUrl)
     }
+  }
 
-    if (resultUrl) {
-      logUU('getUrlFromUrl () 99 call replaceUrlInTab ()')
-      await page.replaceUrlInTab({ tabId: activeTab.id, url: resultUrl })
-    }
+  if (!resultUrl) {
+    const sampleUrl = oUrl.searchParams.get('continue')
+    resultUrl = checkUrl(sampleUrl)
+  }
+
+  if (!resultUrl) {
+    const sampleUrl = oUrl.searchParams.get('redirect')
+    resultUrl = checkUrl(sampleUrl)
+  }
+
+
+  if (resultUrl) {
+    logUU('getUrlFromUrl () 99 call replaceUrlInTab ()')
+    await page.replaceUrlInTab({ tabId: activeTab.id, url: resultUrl })
   }
 }
