@@ -1560,6 +1560,36 @@ function isChangesInDirectives({ oldDirectives, newDirectives }) {
   return false
 }
 
+function mergeFolderTitle({ oldTitle, newTitle }) {
+  const {
+    onlyTitle: oldOnlyTitle,
+    objDirectives: objOldDirectives,
+  } = getTitleDetails(oldTitle)
+
+  const {
+    onlyTitle: newOnlyTitle,
+    objDirectives: objNewDirectives,
+  } = getTitleDetails(newTitle)
+
+  const oldBigLetterN = oldOnlyTitle.replace(/[^A-Z]+/g, "").length
+  const newBigLetterN = newOnlyTitle.replace(/[^A-Z]+/g, "").length
+
+  const oldDashN = oldOnlyTitle.replace(/[^-]+/g,"").length
+  const newDashN = newOnlyTitle.replace(/[^-]+/g,"").length
+
+  const isUseNewTitle = oldBigLetterN < newBigLetterN || newDashN < oldDashN
+  const actualOnlyTitle = isUseNewTitle ? newOnlyTitle : oldOnlyTitle
+
+  const hasChangesInDirectives = isChangesInDirectives({ oldDirectives: objOldDirectives, newDirectives: objNewDirectives })
+
+  if (hasChangesInDirectives || isUseNewTitle) {
+    const objSumDirectives = Object.assign({}, objOldDirectives, objNewDirectives)
+    const mergedTitle = getTitleWithDirectives({ onlyTitle: actualOnlyTitle, objDirectives: objSumDirectives })
+
+    return mergedTitle
+  }
+}
+
 function makeIsTitleMatch({ title, normalizeFn = (str) => str }) {
   const onlyTitlePattern = getTitleDetails(title).onlyTitle
   const normalizedPattern = normalizeFn(onlyTitlePattern)
@@ -1580,12 +1610,13 @@ const DATED_ROOT_NEW_FOLDER_TITLE = '@D new'
 const DATED_ROOT_OLD_FOLDER_TITLE = '@D old'
 const DATED_ROOT_SERVICE_FOLDER_TITLE = '@D service'
 const UNCLASSIFIED_TITLE = '@ unclassified'
-// const CONTINUE_TITLE = 'continue'
 
 const DATED_TEMPLATE_OPENED = 'opened @D'
 const DATED_TEMPLATE_VISITED = 'visited @D'
-// const DATED_TEMPLATE_SELECTED = 'selected @D'
 const DATED_TEMPLATE_DONE = 'DONE @D'
+
+const DATED_TEMPLATE_SELECTED = 'selected @D'
+const DATED_TEMPLATE_CONTINUE = 'continue @D'
 const datedTemplatesInDatedRootServiceSet = new Set([
   DATED_TEMPLATE_VISITED,
   DATED_TEMPLATE_OPENED,
@@ -1636,7 +1667,7 @@ function isDatedFolderTemplate(folderTitle) {
   return objDirectives['@D'] !== undefined && 0 < onlyTitle.length
 }
 
-function getDatedTitle(datedTemplate) {
+function getNewDatedTitle(datedTemplate) {
   const { onlyTitle }  = getTitleDetails(datedTemplate)
   const fixedPart = onlyTitle
 
@@ -1736,6 +1767,19 @@ function isVisitedDatedTitle(title) {
     || (title.startsWith('opened ') && isDatedTitleForTemplate({ title, template: DATED_TEMPLATE_OPENED }))
   )
 }
+
+const getTitleForPattern = (title) => {
+  let result
+
+  if (isDatedFolderTitle(title)) {
+    const datedTemplate = getDatedTemplate(title)
+    result = getTitleDetails(datedTemplate).onlyTitle
+  } else {
+    result = getTitleDetails(title).onlyTitle
+  }
+
+  return result
+}
 const isDescriptiveFolderTitle = (title) => !!title
   && !(
     title.startsWith('New folder')
@@ -1769,50 +1813,9 @@ const trimLowSingular = (title) => {
   return normalizedTitle
 }
 
-const normalizeTitle = (title) => trimLowSingular(title.replaceAll('-', ''))
-
-const getTitleForPattern = (title) => {
-  let result
-
-  if (isDatedFolderTitle(title)) {
-    const datedTemplate = getDatedTemplate(title)
-    result = getTitleDetails(datedTemplate).onlyTitle
-  } else {
-    result = getTitleDetails(title).onlyTitle
-  }
-
-  return result
-}
-
-function mergeFolderTitle({ oldTitle, newTitle }) {
-  const {
-    onlyTitle: oldOnlyTitle,
-    objDirectives: objOldDirectives,
-  } = getTitleDetails(oldTitle)
-
-  const {
-    onlyTitle: newOnlyTitle,
-    objDirectives: objNewDirectives,
-  } = getTitleDetails(newTitle)
-
-  const oldBigLetterN = oldOnlyTitle.replace(/[^A-Z]+/g, "").length
-  const newBigLetterN = newOnlyTitle.replace(/[^A-Z]+/g, "").length
-
-  const oldDashN = oldOnlyTitle.replace(/[^-]+/g,"").length
-  const newDashN = newOnlyTitle.replace(/[^-]+/g,"").length
-
-  const isUseNewTitle = oldBigLetterN < newBigLetterN || newDashN < oldDashN
-  const actualOnlyTitle = isUseNewTitle ? newOnlyTitle : oldOnlyTitle
-
-  const hasChangesInDirectives = isChangesInDirectives({ oldDirectives: objOldDirectives, newDirectives: objNewDirectives })
-
-  if (hasChangesInDirectives || isUseNewTitle) {
-    const objSumDirectives = Object.assign({}, objOldDirectives, objNewDirectives)
-    const mergedTitle = getTitleWithDirectives({ onlyTitle: actualOnlyTitle, objDirectives: objSumDirectives })
-
-    return mergedTitle
-  }
-}
+const normalizeTitle = (title) => trimLowSingular(
+  title.replaceAll('-', ' ')
+)
 
 const logES = makeLogFunction({ module: 'extensionSettings.js' })
 
@@ -3127,9 +3130,9 @@ async function startPartialUrlSearch({ url, pathnamePattern }) {
   logUS('startPartialUrlSearch () 00', url)
 
   try {
+    const targetHostSettings = getHostSettings(url)
     logUS('startPartialUrlSearch 11 targetHostSettings', !!targetHostSettings, targetHostSettings)
 
-    const targetHostSettings = getHostSettings(url)
     const importantSearchParamList = targetHostSettings?.importantSearchParamList || []
     const importantSearchParamSet = new Set(importantSearchParamList.filter((s) => !s.includes('*')))
 
@@ -3157,7 +3160,7 @@ async function startPartialUrlSearch({ url, pathnamePattern }) {
     })
 
     for (const searchParam of importantSearchParamSet.keys()) {
-      requiredSearchParams[searchParam] = undefined
+      requiredSearchParams[searchParam] = null
     }
 
     if (!targetHostSettings?.isHashRequired) {
@@ -3206,6 +3209,10 @@ async function startPartialUrlSearch({ url, pathnamePattern }) {
       isUrlMatchToPartialUrlSearch: (testUrl) => {
         const oUrl = new URL(testUrl)
 
+        // console.log('oUrl.hostname', oUrl.hostname, requiredHostname, isHostnameMatchForSearch(oUrl.hostname, requiredHostname))
+        // console.log('oUrl.pathname', oUrl.pathname, requiredPathname, isPathnameMatchForSearch(oUrl.pathname, requiredPathname))
+        // console.log('oUrl.searchParams', oUrl.searchParams, requiredSearchParams, isSearchParamListMatchForPartialSearch(oUrl.searchParams, requiredSearchParams))
+
         return isHostnameMatchForSearch(oUrl.hostname, requiredHostname)
           && isPathnameMatchForSearch(oUrl.pathname, requiredPathname)
           && isSearchParamListMatchForPartialSearch(oUrl.searchParams, requiredSearchParams)
@@ -3213,6 +3220,7 @@ async function startPartialUrlSearch({ url, pathnamePattern }) {
     }
     // eslint-disable-next-line no-unused-vars
   } catch (_e) {
+    console.log('startPartialUrlSearch error', _e)
     return {
       isSearchAvailable: false,
     }
@@ -3451,13 +3459,6 @@ async function removeFolder(bkmId) {
 }
 const logFF = makeLogFunction({ module: 'find-folder.js' })
 
-async function findFolderWithExactTitle(title) {
-  const nodeList = await browser.bookmarks.search({ title });
-  const foundItem = nodeList.find((node) => !node.url)
-
-  return foundItem
-}
-
 async function findByTitle({ title, normalizeFn }) {
   let foundItem
   const bookmarkList = await browser.bookmarks.search(title);
@@ -3610,19 +3611,69 @@ async function findFolderInSubtree({ title, parentId }) {
   return foundItem
 }
 
+// async function findFolderWithExactTitle(title) {
+//   const nodeList = await browser.bookmarks.search({ title });
+//   const foundItem = nodeList.find((node) => !node.url)
+
+//   return foundItem
+// }
+
+async function findChildFolder({ title, parentId }) {
+  const onlyTitle = getTitleDetails(title).onlyTitle
+  const isTitleMatch = makeIsTitleMatch({ title: onlyTitle, normalizeFn: normalizeTitle })
+
+  // const nodeList = await browser.bookmarks.getChildren(parentId)
+  // const foundItem = nodeList.find((node) => !node.url && isTitleMatch(node.title))
+
+  const nodeList = await browser.bookmarks.search(onlyTitle);
+  const foundItem = nodeList.find((node) => !node.url && node.parentId == parentId && isTitleMatch(node.title))
+
+  return foundItem
+}
+
+async function getFolderInOthers(title) {
+  // const onlyTitle = getTitleDetails(title).onlyTitle
+
+  const folder = await findChildFolder({ title, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
+
+  return folder
+}
+
+// async function findChildFolderWithExactTitle({ title, parentId }) {
+//   const nodeList = await browser.bookmarks.search({ title });
+//   const foundItem = nodeList.find((node) => !node.url && node.parentId == parentId)
+
+//   return foundItem
+// }
+
+async function getFolderInBar(title) {
+  const onlyTitle = getTitleDetails(title).onlyTitle
+
+  const folder = await findChildFolder({ title: onlyTitle, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
+
+  return folder
+}
+
 async function findFolderMultiWay(title) {
   logFF('findFolder 00 title', title)
   let foundItem
+
+  foundItem = await getFolderInOthers(title)
+  logFF('findFolder 11 in Others', foundItem)
+  if (foundItem && (foundItem.title.endsWith(' #top') || foundItem.title.includes(' #top '))) {
+    foundItem = await getFolderInBar(title)
+    logFF('findFolder 11 in Bar', foundItem)
+  }
 
   if (!foundItem) {
     foundItem = await findTitleNormalized(title)
     logFF('findTitleNormalized -> ', foundItem)
   }
 
-  if (!foundItem) {
-    foundItem = await findFolderWithExactTitle(title)
-    logFF('findFolderWithExactTitle -> ', foundItem)
-  }
+  // if (!foundItem) {
+  //   foundItem = await findFolderWithExactTitle(title)
+  //   logFF('findFolderWithExactTitle -> ', foundItem)
+  // }
 
   if (!foundItem) {
     foundItem = await findTitleEndsWithJS(title)
@@ -3696,14 +3747,7 @@ async function findFolderMultiWay(title) {
     ...specialInfo,
   }
 }
-async function findChildFolderWithExactTitle({ title, parentId }) {
-  const nodeList = await browser.bookmarks.search({ title });
-  const foundItem = nodeList.find((node) => !node.url && node.parentId == parentId)
-
-  return foundItem
-}
-
-class FolderCreator {
+class FolderCreator {
   mapTitleToInfo = {}
   mapIdToTitle = {}
 
@@ -3747,9 +3791,7 @@ class FolderCreator {
 
   async provideFolderInBar(title) {
     const onlyTitle = getTitleDetails(title).onlyTitle
-    let folder
-
-    folder = await findChildFolderWithExactTitle({ title: onlyTitle, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
+    let folder = await getFolderInBar(onlyTitle)
 
     if (!folder) {
       folder = await this.createFolderInParent({
@@ -3867,7 +3909,6 @@ class FolderCreator {
     } = getTitleDetails(title)
 
     if (folderInfo.folderType === 'top folder') {
-
       folder = await this.provideFolderInBar(title)
     }
 
@@ -4076,20 +4117,32 @@ async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
 
   const parentNodeList = await getParentFolderList(resultBookmarkList)
 
-  const parentMap = Object.fromEntries(
-    parentNodeList.map(
-      (folder) => [folder.id, folder]
-    )
-  )
+  const parentMap = {}
+  const parentMapByTitle = {}
+
+  parentNodeList.forEach((folder) => {
+    parentMap[folder.id] = folder
+    parentMapByTitle[folder.titleOnly] = parentMapByTitle[folder.titleOnly] || {}
+    parentMapByTitle[folder.titleOnly].color = (folder.color || parentMapByTitle[folder.titleOnly]?.color)
+    parentMapByTitle[folder.titleOnly].icon = (folder.icon || parentMapByTitle[folder.titleOnly]?.icon)
+    // console.log('addFieldsToBookmarkList 11', folder.titleOnly,  folder.color, parentMapByTitle[folder.titleOnly]?.color,  (folder.color || parentMapByTitle[folder.titleOnly]?.color))
+    // console.log('addFieldsToBookmarkList 22', folder.titleOnly,  parentMapByTitle[folder.titleOnly].color)
+  })
 
   resultBookmarkList = resultBookmarkList
     .map((bookmark) => ({
+      ...bookmark,
       parentTitle: parentMap[bookmark.parentId]?.title || '',
       parentTitleOnly: parentMap[bookmark.parentId]?.titleOnly || '',
-      color: parentMap[bookmark.parentId]?.color || '',
-      icon: parentMap[bookmark.parentId]?.icon || '',
-      ...bookmark
+      color: parentMapByTitle[parentMap[bookmark.parentId]?.titleOnly]?.color || '',
+      icon: parentMapByTitle[parentMap[bookmark.parentId]?.titleOnly]?.icon || '',
     }))
+
+  // console.log('addFieldsToBookmarkList() ')
+  // console.log('addFieldsToBookmarkList() parentNodeList', parentNodeList)
+  // console.log('addFieldsToBookmarkList() parentMap', parentMap)
+  // console.log('addFieldsToBookmarkList() parentMapByTitle', parentMapByTitle)
+  // console.log('addFieldsToBookmarkList() resultBookmarkList', resultBookmarkList)
 
   if (isAddFieldPath) {
     await getParentInfoRecursively(parentNodeList)
@@ -4174,13 +4227,13 @@ async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
   }
 
   const nodeListForSubstring = await browser.bookmarks.search(urlForSearch);
-
   const bookmarkList = nodeListForSubstring
     .filter(({ url }) => !!url && isUrlMatchToPartialUrlSearch(url))
   const listWithParent = await addFieldsToBookmarkList(bookmarkList)
 
   return listWithParent
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
+    .filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
     .map((bookmark) => ({
         id: bookmark.id,
         url: bookmark.url,
@@ -4245,6 +4298,7 @@ async function getPartialBookmarkList({ url, exactBkmIdList = [] }) {
 
   return listWithParent
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
+    .filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
     .map((bookmark) => ({
         id: bookmark.id,
         url: bookmark.url,
@@ -4561,7 +4615,7 @@ async function createBookmarkWithParentId({ parentId, url, title, parentTitle: i
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
-    const datedTitle = getDatedTitle(parentTitle)
+    const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await createBookmarkWithApi({ parentId: datedFolder.id, url, title })
     await removePreviousDatedBookmarks({ url, template: parentTitle })
@@ -4584,7 +4638,7 @@ async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
-    const datedTitle = getDatedTitle(parentTitle)
+    const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await moveBookmarkIgnoreInController({
       id,
@@ -5103,10 +5157,9 @@ async function showAuthorBookmarksStep2({ tabId, url, authorUrl }) {
     })
   }
 
-  const filteredList = authorBookmarkList.filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
 
   const data = {
-    authorBookmarkList: filteredList,
+    authorBookmarkList,
   }
   logSHA('showAuthorBookmarksStep2 () 99 sendMessage', tabId, data);
   await page.updateBookmarkInfoInPage({ tabId, data })
@@ -5149,11 +5202,9 @@ async function showVisits({ tabId, url }) {
 }
 
 async function showPartialBookmarks({ tabId, url, exactBkmIdList }) {
-  const bookmarkList = await getPartialBookmarkList({ url, exactBkmIdList })
-  const filteredList = bookmarkList.filter(({ parentTitle }) => !isVisitedDatedTitle(parentTitle))
-
+  const partialBookmarkList = await getPartialBookmarkList({ url, exactBkmIdList })
   const data = {
-    partialBookmarkList: filteredList,
+    partialBookmarkList,
   }
   logUTB('showPartialBookmarks () 99 sendMessage', tabId, data);
   await page.updateBookmarkInfoInPage({ tabId, data })
@@ -5350,6 +5401,37 @@ async function onMoveBookmark(task) {
   lastMovedBkmId = bookmarkId
 }
 
+async function findBookmark({ url, parentId }) {
+  const nodeList = await browser.bookmarks.search({ url});
+  const foundItem = nodeList.find((node) => node.parentId == parentId)
+
+  return foundItem
+}
+
+async function onDeleteBookmark(task) {
+  const { node, parentId } = task
+  // console.log('onDeleteBookmark 00', node, parentId)
+
+  // const { parentId: rootId, title } = await browser.bookmarks.get(parentId)
+  const [barFolder] = await browser.bookmarks.get(parentId)
+  // console.log('onDeleteBookmark 11', barFolder, rootFolders.BOOKMARKS_BAR_FOLDER_ID)
+
+  if (barFolder.parentId === rootFolders.BOOKMARKS_BAR_FOLDER_ID) {
+    const otherFolder = await getFolderInOthers(barFolder.title)
+    // console.log('onDeleteBookmark 22', otherFolder)
+
+    if (otherFolder) {
+      const bookmark = await findBookmark({ url: node.url, parentId: otherFolder.id })
+      // console.log('onDeleteBookmark 33', bookmark)
+
+      if (bookmark) {
+        // console.log('onDeleteBookmark 44', bookmark)
+        await removeBookmark(bookmark.id)
+      }
+    }
+  }
+}
+
 async function bookmarkQueueRunner(task) {
   // logBQ('bookmarkQueueRunner 00', task)
   let isCallUpdateActiveTab = true
@@ -5373,9 +5455,10 @@ async function bookmarkQueueRunner(task) {
     // case NODE_ACTION.CHANGE: {
     //   break
     // }
-    // case NODE_ACTION.DELETE: {
-    //   break
-    // }
+    case NODE_ACTION.DELETE: {
+      onDeleteBookmark(task)
+      break
+    }
   }
 
   if (isCallUpdateActiveTab) {
@@ -5703,28 +5786,7 @@ async function mergeChildFolders({ parentId }) {
     Promise.resolve(),
   );
 }
-async function findChildFolder({ title, parentId }) {
-  const onlyTitle = getTitleDetails(title).onlyTitle
-  const isTitleMatch = makeIsTitleMatch({ title: onlyTitle, normalizeFn: normalizeTitle })
-
-  // const nodeList = await browser.bookmarks.getChildren(parentId)
-  // const foundItem = nodeList.find((node) => !node.url && isTitleMatch(node.title))
-
-  const nodeList = await browser.bookmarks.search(onlyTitle);
-  const foundItem = nodeList.find((node) => !node.url && node.parentId == parentId && isTitleMatch(node.title))
-
-  return foundItem
-}
-
-// async function getFolderInOthers(title) {
-//   const onlyTitle = getTitleDetails(title).onlyTitle
-
-//   const folder = await findChildFolder({ title: onlyTitle, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
-
-//   return folder
-// }
-
-// async function getFolderDirectives(title) {
+// async function getFolderDirectives(title) {
 //   const folder = await getFolderInOthers(title)
 
 //   if (folder) {
@@ -6704,58 +6766,69 @@ async function closeDuplicateTabs() {
 }
 const logUU = makeLogFunction({ module: 'getUrlFromUrl' })
 
+function checkUrl(url) {
+  let resultUrl
+
+  try {
+    const o = new URL(url)
+
+    if (o) {
+      resultUrl = url
+    }
+  // eslint-disable-next-line no-unused-vars
+  } catch (e)
+  // eslint-disable-next-line no-empty
+  {}
+
+  return resultUrl
+}
+
 async function getUrlFromUrl() {
   logUU('getUrlFromUrl () 00')
 
   const tabs = await browser.tabs.query({ active: true, lastFocusedWindow: true });
   const [activeTab] = tabs;
 
-  if (activeTab?.id && activeTab?.url) {
-    let testUrl
-    let resultUrl
-    const oUrl = new URL(activeTab.url)
-    logUU('getUrlFromUrl () 11 oUrl', oUrl)
-    const { hostname } = oUrl
-    const baseDomain = hostname.split('.').slice(-2).join('.')
+  if (!(activeTab?.id && activeTab?.url)) {
+    return
+  }
 
-    try {
-      switch (baseDomain) {
-        case '9gag.com': {
-          testUrl = oUrl.hash.split('#').at(1)
+  let resultUrl
+  const oUrl = new URL(activeTab.url)
 
-          break
-        }
-        case 'dev.to': {
-          const decoded = decodeURIComponent(oUrl.pathname)
-          const i = decoded.indexOf('https://')
+  logUU('getUrlFromUrl () 11 oUrl', oUrl)
+  const { hostname } = oUrl
+  const baseDomain = hostname.split('.').slice(-2).join('.')
 
-          if (-1 < i) {
-            testUrl = decoded.slice(i)
-          }
+  if (baseDomain == '9gag.com') {
+    const sampleUrl = oUrl.hash.split('#').at(1)
+    resultUrl = checkUrl(sampleUrl)
+  }
 
-          break
-        }
-      }
+  if (baseDomain == 'dev.to') {
+    const decoded = decodeURIComponent(oUrl.pathname)
+    const i = decoded.indexOf('https://')
 
-      if (testUrl) {
-        const o = new URL(testUrl)
-
-        if (o) {
-          resultUrl = testUrl
-        }
-      }
-
-      // eslint-disable-next-line no-unused-vars
-    } catch (e)
-    // eslint-disable-next-line no-empty
-    {
-
+    if (-1 < i) {
+      const sampleUrl = decoded.slice(i)
+      resultUrl = checkUrl(sampleUrl)
     }
+  }
 
-    if (resultUrl) {
-      logUU('getUrlFromUrl () 99 call replaceUrlInTab ()')
-      await page.replaceUrlInTab({ tabId: activeTab.id, url: resultUrl })
-    }
+  if (!resultUrl) {
+    const sampleUrl = oUrl.searchParams.get('continue')
+    resultUrl = checkUrl(sampleUrl)
+  }
+
+  if (!resultUrl) {
+    const sampleUrl = oUrl.searchParams.get('redirect')
+    resultUrl = checkUrl(sampleUrl)
+  }
+
+
+  if (resultUrl) {
+    logUU('getUrlFromUrl () 99 call replaceUrlInTab ()')
+    await page.replaceUrlInTab({ tabId: activeTab.id, url: resultUrl })
   }
 }
 async function moveToFlatFolderStructure() {
