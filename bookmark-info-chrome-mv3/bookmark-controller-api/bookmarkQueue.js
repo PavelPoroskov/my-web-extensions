@@ -9,6 +9,7 @@ import {
 } from '../api/index.js'
 import {
   moveBookmarkIgnoreInController,
+  removeBookmark,
 } from './bookmark-ignore.js'
 import {
   afterUserCreatedBookmarkInGUI,
@@ -25,6 +26,8 @@ import {
 } from '../api-low/nodeTaskQueue.js'
 import {
   folderCreator,
+  rootFolders,
+  getFolderInOthers,
 } from '../folder-creator-api/index.js'
 
 const logBQ = makeLogFunction({ module: 'bookmarkQueue.js' })
@@ -86,6 +89,37 @@ async function onMoveBookmark(task) {
   lastMovedBkmId = bookmarkId
 }
 
+async function findBookmark({ url, parentId }) {
+  const nodeList = await chrome.bookmarks.search({ url});
+  const foundItem = nodeList.find((node) => node.parentId == parentId)
+
+  return foundItem
+}
+
+async function onDeleteBookmark(task) {
+  const { node, parentId } = task
+  // console.log('onDeleteBookmark 00', node, parentId)
+
+  // const { parentId: rootId, title } = await chrome.bookmarks.get(parentId)
+  const [barFolder] = await chrome.bookmarks.get(parentId)
+  // console.log('onDeleteBookmark 11', barFolder, rootFolders.BOOKMARKS_BAR_FOLDER_ID)
+
+  if (barFolder.parentId === rootFolders.BOOKMARKS_BAR_FOLDER_ID) {
+    const otherFolder = await getFolderInOthers(barFolder.title)
+    // console.log('onDeleteBookmark 22', otherFolder)
+
+    if (otherFolder) {
+      const bookmark = await findBookmark({ url: node.url, parentId: otherFolder.id })
+      // console.log('onDeleteBookmark 33', bookmark)
+
+      if (bookmark) {
+        // console.log('onDeleteBookmark 44', bookmark)
+        await removeBookmark(bookmark.id)
+      }
+    }
+  }
+}
+
 async function bookmarkQueueRunner(task) {
   // logBQ('bookmarkQueueRunner 00', task)
   let isCallUpdateActiveTab = true
@@ -109,9 +143,10 @@ async function bookmarkQueueRunner(task) {
     // case NODE_ACTION.CHANGE: {
     //   break
     // }
-    // case NODE_ACTION.DELETE: {
-    //   break
-    // }
+    case NODE_ACTION.DELETE: {
+      onDeleteBookmark(task)
+      break
+    }
   }
 
   if (isCallUpdateActiveTab) {

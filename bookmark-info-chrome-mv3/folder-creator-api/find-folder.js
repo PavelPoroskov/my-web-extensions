@@ -188,9 +188,9 @@ export async function findChildFolder({ title, parentId }) {
 }
 
 export async function getFolderInOthers(title) {
-  const onlyTitle = getTitleDetails(title).onlyTitle
+  // const onlyTitle = getTitleDetails(title).onlyTitle
 
-  const folder = await findChildFolder({ title: onlyTitle, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
+  const folder = await findChildFolder({ title, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
 
   return folder
 }
