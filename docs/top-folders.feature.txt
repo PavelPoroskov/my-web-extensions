@@ -44,3 +44,4 @@ maybe issue with chrome itself
 8) BUG removed bkm from 'Bar/news' is restored from 'Others/news #top'
     solution 1) on removing from Bar/news remove from 'Others/news #top'
     solution 2) do not sync from 'Others/news #top' to 'Bar/news'
+      not solution: second bookmark is left in 'Others/news #top'
