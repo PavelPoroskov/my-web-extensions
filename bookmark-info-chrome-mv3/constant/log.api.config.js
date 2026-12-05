@@ -12,7 +12,6 @@ const logModuleList = [
   // 'contextMenu.controller',
   // 'extensionSettings.js',
   // 'find-folder.js',
-  // 'folder-create.js',
   // 'folder-ignore.js',
   // 'folderCreator.js',
   // 'folderQueue.js',

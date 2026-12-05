@@ -30,6 +30,7 @@ import {
 import {
   findFolderMultiWay,
   getFolderInBar,
+  getFolderInOthers,
 } from './find-folder.js';
 
 class FolderCreator {
@@ -75,10 +76,10 @@ class FolderCreator {
   }
 
   async provideFolderInBar(title) {
-    const onlyTitle = getTitleDetails(title).onlyTitle
-    let folder = await getFolderInBar(onlyTitle)
+    let folder = await getFolderInBar(title)
 
     if (!folder) {
+      const onlyTitle = getTitleDetails(title).onlyTitle
       folder = await this.createFolderInParent({
         title: onlyTitle,
         parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID
@@ -88,6 +89,7 @@ class FolderCreator {
     return folder
   }
   async moveFolderAfterRename({ id, parentId, title, index }) {
+    // console.log('moveFolderAfterRename 00', title, parentId)
     const moveArgs = {}
     const settings = await extensionSettings.get()
     const folderInfo = await this.getFolderInfoWithParentId(title)
@@ -139,13 +141,24 @@ class FolderCreator {
   }
 
   async findFolderInBookmarks(title) {
-    const folder = await findFolderMultiWay(title)
+    let folder = await getFolderInOthers(title)
+    let isProvideFolderInBar = false
+    if (folder) {
+      isProvideFolderInBar = (folder.title.endsWith(' #top') || folder.title.includes(' #top '))
+        || (title.endsWith(' #top') || title.includes(' #top '))
+    } else {
+      folder = await findFolderMultiWay(title)
+    }
 
     if (folder) {
       const mergedTitle = await this.mergeFolderTitleToNode({
         folder,
         newTitle: title,
       })
+
+      if (isProvideFolderInBar) {
+        folder = await this.provideFolderInBar(mergedTitle)
+      }
 
       const {
         objDirectives
@@ -186,6 +199,7 @@ class FolderCreator {
     return folder
   }
   async createFolderInBookmarks(title) {
+    // console.log('createFolderInBookmarks 00', title)
     const folderInfo = await this.getFolderInfoWithParentId(title)
     let folder = await this.createFolderInParent(folderInfo)
 

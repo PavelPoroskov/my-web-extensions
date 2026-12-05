@@ -188,8 +188,6 @@ export async function findChildFolder({ title, parentId }) {
 }
 
 export async function getFolderInOthers(title) {
-  // const onlyTitle = getTitleDetails(title).onlyTitle
-
   const folder = await findChildFolder({ title, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
 
   return folder
@@ -203,9 +201,7 @@ export async function getFolderInOthers(title) {
 // }
 
 export async function getFolderInBar(title) {
-  const onlyTitle = getTitleDetails(title).onlyTitle
-
-  const folder = await findChildFolder({ title: onlyTitle, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
+  const folder = await findChildFolder({ title, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
 
   return folder
 }
@@ -213,13 +209,6 @@ export async function getFolderInBar(title) {
 export async function findFolderMultiWay(title) {
   logFF('findFolder 00 title', title)
   let foundItem
-
-  foundItem = await getFolderInOthers(title)
-  logFF('findFolder 11 in Others', foundItem)
-  if (foundItem && (foundItem.title.endsWith(' #top') || foundItem.title.includes(' #top '))) {
-    foundItem = await getFolderInBar(title)
-    logFF('findFolder 11 in Bar', foundItem)
-  }
 
   if (!foundItem) {
     foundItem = await findTitleNormalized(title)
