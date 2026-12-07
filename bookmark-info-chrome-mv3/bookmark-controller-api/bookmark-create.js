@@ -76,8 +76,8 @@ export async function createBookmarkWithParentId({ parentId, url, title }) {
 
     await createBookmarkWithApi({ parentId, url, title })
   }
-  await tagList.addTag({ parentId, parentTitle })
 
+  await tagList.addTag({ parentId, parentTitle })
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
 
@@ -129,6 +129,5 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url}) {
   }
 
   await tagList.addTag({ parentId, parentTitle })
-
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
