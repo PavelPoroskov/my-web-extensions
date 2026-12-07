@@ -1,4 +1,8 @@
 import {
+  DATED_TEMPLATE_OPENED,
+  DATED_TEMPLATE_VISITED,
+} from '../folder-title/index.js';
+import {
   tagList,
 } from '../api-mid/index.js';
 import {
@@ -12,6 +16,8 @@ import {
   folderCreator,
 } from '../folder-creator-api/index.js';
 import {
+  getDatedBookmarkList,
+  removeDatedBookmarksForTemplate,
   removePreviousDatedBookmarks,
 } from './bookmark-dated.js';
 import {
@@ -75,6 +81,29 @@ export async function createBookmarkWithParentId({ parentId, url, title }) {
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
 
+export async function createBookmarkWithParentTitle({ parentTitle, url, title }) {
+
+  const { id: parentId } = await folderCreator.createFolder(parentTitle)
+  await createBookmarkWithParentId({ parentId, url, title })
+}
+
+export async function createBookmarkOpened({ url, title }) {
+  const list = await getDatedBookmarkList({ url, template: DATED_TEMPLATE_VISITED })
+
+  if (0 < list.length) {
+    return
+  }
+
+  await createBookmarkWithParentTitle({ url, title, parentTitle: DATED_TEMPLATE_OPENED })
+}
+
+export async function createBookmarkVisited({ url, title }) {
+  await createBookmarkWithParentTitle({ url, title, parentTitle: DATED_TEMPLATE_VISITED })
+
+  // visited replaces opened
+  await removeDatedBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })
+}
+
 export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
   const [parentNode] = await chrome.bookmarks.get(parentId)
   const parentTitle = parentNode.title
@@ -101,10 +130,4 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }
   await tagList.addTag({ parentId, parentTitle })
 
   urlEvents.onCreateBookmark({ url, parentTitle })
-}
-
-export async function createBookmarkWithParentTitle({ parentTitle, url, title }) {
-
-  const { id: parentId } = await folderCreator.createFolder(parentTitle)
-  await createBookmarkWithParentId({ parentId, url, title })
 }

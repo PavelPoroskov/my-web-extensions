@@ -69,7 +69,6 @@ await createFileForFirefox(
 
     'api/urlEvents.js',
     'bookmark-controller-api/bookmark-create.js',
-    'bookmark-controller-api/bookmark-visited.js',
 
     'api/visited-urls.js',
     'api/init-extension.js',
