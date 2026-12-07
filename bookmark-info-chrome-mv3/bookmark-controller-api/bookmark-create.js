@@ -47,7 +47,7 @@ async function createBookmarkWithApi({
 
   await createBookmarkIgnoreInController({
     parentId,
-    index: 0,
+    // index: 0,
     url,
     title,
   })
@@ -104,7 +104,8 @@ export async function createBookmarkVisited({ url, title }) {
   await removeDatedBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })
 }
 
-export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
+// export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
+export async function afterUserCreatedBookmarkInGUI({ parentId, id, url}) {
   const [parentNode] = await chrome.bookmarks.get(parentId)
   const parentTitle = parentNode.title
 
@@ -121,10 +122,10 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }
 
     await removePreviousDatedBookmarks({ url, template: parentTitle })
 
-  } else {
-    if (index !== 0) {
-      await moveBookmarkIgnoreInController({ id, index: 0 })
-    }
+  // } else {
+  //   if (index !== 0) {
+  //     await moveBookmarkIgnoreInController({ id, index: 0 })
+  //   }
   }
 
   await tagList.addTag({ parentId, parentTitle })

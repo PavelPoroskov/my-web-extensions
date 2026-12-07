@@ -6,7 +6,7 @@ import {
   trimTitle,
 } from '../folder-title/index.js'
 import {
-  moveFolderContentToStart,
+  moveFolderContentToEnd,
   removeFolder,
   updateFolder
 } from '../bookmark-controller-api/index.js'
@@ -107,7 +107,7 @@ export async function mergeChildFolders({ parentId }) {
 
   await moveTaskList.reduce(
     (promiseChain, { fromNode, toNode }) => promiseChain.then(
-      () => moveFolderContentToStart(fromNode.id, toNode.id)
+      () => moveFolderContentToEnd(fromNode.id, toNode.id)
     ),
     Promise.resolve(),
   );
