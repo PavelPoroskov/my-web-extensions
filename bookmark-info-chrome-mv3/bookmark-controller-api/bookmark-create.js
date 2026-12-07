@@ -7,7 +7,6 @@ import {
 import {
   isDatedFolderTemplate,
   getNewDatedTitle,
-  isVisitedDatedTemplate,
 } from '../folder-title/index.js';
 import {
   folderCreator,
@@ -68,18 +67,16 @@ async function createBookmarkWithParentId({ parentId, url, title, parentTitle: i
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
+
     const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await createBookmarkWithApi({ parentId: datedFolder.id, url, title })
     await removePreviousDatedBookmarks({ url, template: parentTitle })
-
-    if (!isVisitedDatedTemplate(parentTitle)) {
-      await tagList.addTag({ parentId, parentTitle })
-    }
   } else {
+
     await createBookmarkWithApi({ parentId, url, title })
-    await tagList.addTag({ parentId, parentTitle })
   }
+  await tagList.addTag({ parentId, parentTitle })
 
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
@@ -101,16 +98,13 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }
 
     await removePreviousDatedBookmarks({ url, template: parentTitle })
 
-    if (!isVisitedDatedTemplate(parentTitle)) {
-      await tagList.addTag({ parentId, parentTitle })
-    }
   } else {
     if (index !== 0) {
       await moveBookmarkIgnoreInController({ id, index: 0 })
     }
-
-    await tagList.addTag({ parentId, parentTitle })
   }
+
+  await tagList.addTag({ parentId, parentTitle })
 
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
