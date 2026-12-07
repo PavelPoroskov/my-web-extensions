@@ -1,5 +1,6 @@
 import {
-  createBookmark,
+  createBookmarkWithParentId,
+  createBookmarkWithParentTitle,
   removeBookmark,
 } from '../bookmark-controller-api/index.js'
 import {
@@ -33,21 +34,13 @@ const logIMT = makeLogFunction({ module: 'incoming-message.js/TAB_IS_READY' })
 const HandlersWithUpdateTab = {
   [EXTENSION_MSG_ID.ADD_BOOKMARK_FOLDER_BY_ID]: async ({ parentId, url, title }) => {
     logIM('runtime.onMessage ADD_BOOKMARK_FOLDER_BY_ID');
-    await createBookmark({
-      parentId,
-      title,
-      url,
-    })
+    await createBookmarkWithParentId({ parentId, url, title })
   },
   [EXTENSION_MSG_ID.ADD_BOOKMARK_FOLDER_BY_NAME]: async ({ parentTitleList, url, title }) => {
     logIM('runtime.onMessage ADD_BOOKMARK_FOLDER_BY_NAME', parentTitleList);
 
     await Promise.allSettled(parentTitleList.map(
-      (parentTitle) => createBookmark({
-        parentTitle,
-        url,
-        title,
-      })
+      (parentTitle) => createBookmarkWithParentTitle({ parentTitle, url, title })
     ))
   },
   [EXTENSION_MSG_ID.DELETE_BOOKMARK]: async ({ bookmarkId }) => {

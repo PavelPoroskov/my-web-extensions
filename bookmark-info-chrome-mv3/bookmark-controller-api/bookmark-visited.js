@@ -7,7 +7,7 @@ import {
   removeDatedBookmarksForTemplate,
 } from './bookmark-dated.js';
 import {
-  createBookmark,
+  createBookmarkWithParentTitle,
 } from './bookmark-create.js';
 
 export async function createBookmarkOpened({ url, title }) {
@@ -17,11 +17,11 @@ export async function createBookmarkOpened({ url, title }) {
     return
   }
 
-  await createBookmark({ url, title, parentTitle: DATED_TEMPLATE_OPENED })
+  await createBookmarkWithParentTitle({ url, title, parentTitle: DATED_TEMPLATE_OPENED })
 }
 
 export async function createBookmarkVisited({ url, title }) {
-  await createBookmark({ url, title, parentTitle: DATED_TEMPLATE_VISITED })
+  await createBookmarkWithParentTitle({ url, title, parentTitle: DATED_TEMPLATE_VISITED })
 
   // visited replaces opened
   await removeDatedBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })

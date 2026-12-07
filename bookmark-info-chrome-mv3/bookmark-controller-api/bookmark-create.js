@@ -54,15 +54,9 @@ async function createBookmarkWithApi({
   );
 }
 
-async function createBookmarkWithParentId({ parentId, url, title, parentTitle: inParentTitle }) {
-  // optional params
-  let parentTitle = inParentTitle
-
-  if (!parentTitle) {
-    const [parentNode] = await chrome.bookmarks.get(parentId)
-    parentTitle = parentNode.title
-  }
-  // logCBK('createBookmarkWithParentId() 00', parentId, `"${parentTitle}"`, url)
+export async function createBookmarkWithParentId({ parentId, url, title }) {
+  const [parentNode] = await chrome.bookmarks.get(parentId)
+  const parentTitle = parentNode.title
 
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
@@ -109,20 +103,8 @@ export async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
 
-export async function createBookmark({ parentId, parentTitle, url, title }) {
+export async function createBookmarkWithParentTitle({ parentTitle, url, title }) {
 
-  if (parentId) {
-    await createBookmarkWithParentId({ parentId, url, title })
-  } else if (parentTitle) {
-    const { id: parentId } = await folderCreator.createFolder(parentTitle)
-
-    await createBookmarkWithParentId({
-      parentId,
-      url,
-      title,
-      parentTitle,
-    })
-  } else {
-    throw new Error('createBookmark() must use parentId or parentTitle')
-  }
+  const { id: parentId } = await folderCreator.createFolder(parentTitle)
+  await createBookmarkWithParentId({ parentId, url, title })
 }

@@ -13,7 +13,7 @@ import {
 } from './bookmark-ignore.js'
 import {
   afterUserCreatedBookmarkInGUI,
-  createBookmark,
+  createBookmarkWithParentId,
   isBookmarkCreatedWithApi,
 } from './bookmark-create.js'
 import {
@@ -82,7 +82,7 @@ async function onMoveBookmark(task) {
 
     if (isReplaceMoveToCreate) {
       await moveBookmarkIgnoreInController({ id: bookmarkId, parentId: oldParentId, index: oldIndex })
-      await createBookmark({ parentId, url, title })
+      await createBookmarkWithParentId({ parentId, url, title })
     }
   }
 
