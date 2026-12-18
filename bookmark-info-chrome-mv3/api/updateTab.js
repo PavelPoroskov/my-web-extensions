@@ -11,14 +11,10 @@ import {
   isSupportedProtocol,
 } from '../url-api/index.js'
 import {
-  isVisitedDatedTemplate,
-} from '../folder-title/index.js'
-import {
   getHistoryInfo,
 } from './history.api.js'
 import {
   USER_OPTION,
-  SHOW_VISITED_OPTIONS,
 } from '../constant/index.js'
 import {
   showAuthorBookmarks,
@@ -94,18 +90,8 @@ async function updateTab({ tabId, url, debugCaller }) {
   const isShowTitle = userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE]
   const bookmarkList = await getDirectBookmarkList({ url, isShowTitle })
 
-  let filteredBookmarkList = bookmarkList
-  if (userSettings[USER_OPTION.SHOW_VISITED] === SHOW_VISITED_OPTIONS.IF_NO_OTHER) {
-    const testBookmarkList = bookmarkList.filter(({ templateTitle }) => !isVisitedDatedTemplate(templateTitle))
-
-    if (0 < testBookmarkList.length) {
-      filteredBookmarkList = testBookmarkList
-    }
-  }
-
-
   const data = {
-    bookmarkList: filteredBookmarkList,
+    bookmarkList,
     fontSize: userSettings[USER_OPTION.FONT_SIZE],
     isShowTitle,
 
