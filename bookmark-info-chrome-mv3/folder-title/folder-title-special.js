@@ -12,5 +12,5 @@ export const DATED_TEMPLATE_OPENED = 'opened @D'
 export const DATED_TEMPLATE_VISITED = 'visited @D'
 export const DATED_TEMPLATE_DONE = 'DONE @D'
 
-export const DATED_TEMPLATE_SELECTED = 'selected @D'
-export const DATED_TEMPLATE_CONTINUE = 'continue @D'
+// export const DATED_TEMPLATE_SELECTED = 'selected @D'
+// export const DATED_TEMPLATE_CONTINUE = 'continue @D'
