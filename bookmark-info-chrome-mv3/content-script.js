@@ -898,7 +898,6 @@
     const authorBookmarkList = input.authorBookmarkList || []
 
     const visitString = input.visitString || ''
-    const isShowTitle = input.isShowTitle || false
     const tagList = input.tagList || []
     const tagListIsAvailable = input.tagListIsAvailable || false
     const tagListOpenMode = input.tagListOpenMode
@@ -1032,7 +1031,7 @@
     bookmarkList.forEach((value) => {
       const { title } = value
 
-      if (isShowTitle && title) {
+      if (title) {
         if (title !== prevTitle) {
           drawList.push({ type: 'title', value: title })
           prevTitle = title

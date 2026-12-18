@@ -5,7 +5,8 @@ import {
   formatColorDirectiveValue,
 } from '../shared/color.js'
 
-export async function getDirectBookmarkList(url) {
+export async function getDirectBookmarkList({ url, isShowTitle }) {
+  // TODO feature use
   if (url.startsWith('chrome:') || url.startsWith('about:')) {
     return []
   }
@@ -15,9 +16,9 @@ export async function getDirectBookmarkList(url) {
 
   const selectedBookmarkList = listWithTemplate
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
-    .map((bookmark) => ({
+    .map((bookmark) => {
+      const bkmData = {
         id: bookmark.id,
-        title: bookmark.title,
         parentId: bookmark.parentId,
         parentTitle: bookmark.parentTitleOnly,
         parentColor: formatColorDirectiveValue(bookmark.color),
@@ -27,7 +28,14 @@ export async function getDirectBookmarkList(url) {
         templateTitle: bookmark.templateTitle,
         onlyTitle: bookmark.onlyTitle,
         isInternal: bookmark.isInternal,
-      }));
+      }
+
+      if (isShowTitle) {
+        bkmData['title'] = bookmark.title
+      }
+
+      return bkmData
+    });
 
   return selectedBookmarkList
 }

@@ -84,13 +84,15 @@ async function updateTab({ tabId, url, debugCaller }) {
 
   const userSettings = await extensionSettings.get()
 
+  // TODO feature use
   if (!userSettings[USER_OPTION.USE_FOR_LOCALHOST] && isLocalhostUrl(url)) {
     await page.updateBookmarkInfoInPage({ tabId, data: { isUseExtension: false } })
 
     return
   }
 
-  const bookmarkList = await getDirectBookmarkList(url)
+  const isShowTitle = userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE]
+  const bookmarkList = await getDirectBookmarkList({ url, isShowTitle })
 
   let filteredBookmarkList = bookmarkList
   if (userSettings[USER_OPTION.SHOW_VISITED] === SHOW_VISITED_OPTIONS.IF_NO_OTHER) {
@@ -101,20 +103,11 @@ async function updateTab({ tabId, url, debugCaller }) {
     }
   }
 
-  const isShowTitle = userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE]
-  const selectedBookmarkList = filteredBookmarkList
-    .map((bookmark) => {
-      if (!isShowTitle) {
-        delete bookmark.title
-      }
-
-      return bookmark
-    });
 
   const data = {
-    bookmarkList: selectedBookmarkList,
+    bookmarkList: filteredBookmarkList,
     fontSize: userSettings[USER_OPTION.FONT_SIZE],
-    isShowTitle: userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE],
+    isShowTitle,
 
     tagList: tagList.list,
     tagListAction: userSettings[USER_OPTION.TAG_LIST_ACTION],
