@@ -101,6 +101,7 @@ await createFileForFirefox(
     'migration/migration20260104.js',
     'migration/migration20260105.js',
     'migration/migration20260215.js',
+    'migration/migration20261201.js',
     'migration/migration.js',
     'migration/index.js',
 

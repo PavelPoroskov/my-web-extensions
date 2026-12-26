@@ -11,6 +11,7 @@ import migration20250706 from './migration20250706.js'
 import migration20260104 from './migration20260104.js'
 import migration20260105 from './migration20260105.js'
 import migration20260215 from './migration20260215.js'
+import migration20261201 from './migration20261201.js'
 
 const migrationList = [
   migration20250520,
@@ -18,6 +19,7 @@ const migrationList = [
   migration20260104,
   migration20260105,
   migration20260215,
+  migration20261201,
 ]
 
 export async function runMigrations() {

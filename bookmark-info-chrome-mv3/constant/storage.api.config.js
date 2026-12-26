@@ -97,7 +97,7 @@ const USER_OPTION_META = {
 }
 
 // used for migrations
-export const DATA_FORMAT = 20260215;
+export const DATA_FORMAT = 20261201;
 
 const INTERNAL_VALUES_META = {
   TAG_LIST_IS_OPEN: {
