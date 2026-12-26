@@ -94,6 +94,9 @@ const USER_OPTION_META = {
   MARK_VISITED_LINKS: {
     default: false
   },
+  CLOSE_DUPLICATE_TABS_ON_OPEN_URL: {
+    default: false
+  },
 }
 
 // used for migrations
