@@ -1,7 +1,3 @@
-// used in ../api-mid/tagList-getRecent/getRecentList()
-// used in ../api-mid/tagList-getRecent/filterFolders()
-// ../bookmark-search/getParentFolderList()
-// addBookmarkParentInfo() -> getBookmarkListWithParent() -> ../api/urlEvents._removeBookmarksByPatterns()
 export async function getBookmarkNodeList(idList) {
   if (!(Array.isArray(idList) && idList.length > 0)) {
     return []
