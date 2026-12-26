@@ -79,9 +79,7 @@ class UrlEvents {
     this.deleteListOnVisit = userSettings[USER_OPTION.DELETE_BOOKMARK_ON_VISITING_LIST]
   }
 
-  async onPageReady({ tabId, url }) {
-    this.onVisitUrl({ url })
-
+  async clearUrlInTab({ tabId, url }) {
     if (!this.isOnClearUrl) {
       return
     }

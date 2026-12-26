@@ -74,7 +74,8 @@ const OtherHandlers = {
     if (tabId === memo.activeTabId) {
       logIMT('runtime.onMessage TAB_IS_READY 11');
 
-      urlEvents.onPageReady({ tabId, url })
+      urlEvents.onVisitUrl({ url })
+      urlEvents.clearUrlInTab({ tabId, url })
 
       updateActiveTab({
         tabId,

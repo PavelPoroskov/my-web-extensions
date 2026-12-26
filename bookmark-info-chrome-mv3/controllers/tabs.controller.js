@@ -60,9 +60,8 @@ export const tabsController = {
     if (Tab.active && changeInfo?.status == 'complete') {
       memo.activeTabUrl = Tab.url
 
-      urlEvents.onPageReady({ tabId, url: Tab.url })
-      // urlEvents.onVisitUrl({ url: Tab.url })
-      // urlEvents.clearUrlInTab({ tabId, url: Tab.url })
+      urlEvents.onVisitUrl({ url: Tab.url })
+      urlEvents.clearUrlInTab({ tabId, url: Tab.url })
 
       updateActiveTab({
         tabId,
