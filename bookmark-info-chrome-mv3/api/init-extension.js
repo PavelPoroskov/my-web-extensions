@@ -13,8 +13,8 @@ import {
   makeLogFunction,
 } from '../api-low/index.js'
 import {
-  visitedUrls,
-} from './visited-urls.js'
+  urlState,
+} from '../bookmark-controller-api/bookmark-state.js'
 import {
   urlEvents,
 } from './urlEvents.js'
@@ -91,7 +91,7 @@ async function initFromUserOptions() {
       isOn: userSettings[USER_OPTION.USE_TAG_LIST],
       userSettings,
     }),
-    visitedUrls.useSettings({
+    urlState.useSettings({
       isOn: userSettings[USER_OPTION.MARK_CLOSED_PAGE_AS_VISITED],
     }),
     urlEvents.useSettings({

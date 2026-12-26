@@ -1,7 +1,6 @@
 import {
   updateActiveTab,
   urlEvents,
-  visitedUrls,
 } from '../api/index.js'
 import {
   extensionSettings,
@@ -17,6 +16,9 @@ import {
 import {
   isYouTubeChannelWithoutSubdir,
 } from '../url-api/index.js'
+import {
+  urlState,
+} from '../bookmark-controller-api/bookmark-state.js'
 
 const logTC = makeLogFunction({ module: 'tabs.controller.js' })
 const redirectedUrl = new CacheWithLimit({ name: 'redirectedUrl', size: 20 })
@@ -59,6 +61,8 @@ export const tabsController = {
       memo.activeTabUrl = Tab.url
 
       urlEvents.onPageReady({ tabId, url: Tab.url })
+      // urlEvents.onVisitUrl({ url: Tab.url })
+      // urlEvents.clearUrlInTab({ tabId, url: Tab.url })
 
       updateActiveTab({
         tabId,
@@ -66,10 +70,16 @@ export const tabsController = {
       })
     }
 
-    const toChangeInfo = changeInfo?.status == 'complete'
-      ? { title: Tab.title, ...changeInfo,  }
-      : changeInfo
-    visitedUrls.updateTab(tabId, toChangeInfo, Tab.active);
+    if (changeInfo?.url) {
+      if (Tab.active) {
+        // if (changeInfo?.status == 'complete') {
+
+        // }
+        urlState.markUrlVisited(changeInfo?.url)
+      } else {
+        urlState.markUrlOpened(changeInfo?.url)
+      }
+    }
   },
   async onActivated({ tabId }) {
     logTC('tabs.onActivated 00', 'memo[\'activeTabId\'] <=', tabId);
@@ -97,7 +107,11 @@ export const tabsController = {
 
         // QUESTION: on open windows with stored tabs. every tab is activated?
         // firefox: only one active tab
-        visitedUrls.visitTab(tabId, memo.activeTabUrl, Tab.title)
+
+        if (Tab.url) {
+          urlState.markUrlVisited(Tab.url)
+        }
+
         urlEvents.onVisitUrl({ url: memo.activeTabUrl })
       }
     } catch (er) {
@@ -109,7 +123,5 @@ export const tabsController = {
     // 1) manually close active tab
     // 2) manually close not active tab
     // 3) close tab on close window = 1)
-
-    await visitedUrls.closeTab(tabId)
   }
 }

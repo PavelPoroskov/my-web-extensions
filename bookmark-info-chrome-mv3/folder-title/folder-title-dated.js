@@ -75,6 +75,15 @@ export function getNewDatedTitle(datedTemplate) {
     objDirectives
   })
 }
+export function getNewDatedTitleSimple(datedTemplate) {
+  const { onlyTitle }  = getTitleDetails(datedTemplate)
+  const fixedPart = onlyTitle
+
+  const today = new Date()
+  const sToday = dateFormatter.format(today).replaceAll('/', '-')
+
+  return `${fixedPart} ${sToday}`
+}
 
 export const getDateFromDatedTitle = (title) => {
   const { onlyTitle }  = getTitleDetails(title)
