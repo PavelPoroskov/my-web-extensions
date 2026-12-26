@@ -24,7 +24,6 @@ const migrationList = [
 
 export async function runMigrations() {
   let actualFormat
-  let stepFormat
 
   const savedObj = await getOptions([
     INTERNAL_VALUES.DATA_FORMAT,
@@ -40,6 +39,7 @@ export async function runMigrations() {
     .filter(Boolean)
     .filter(a => actualFormat < a.dataFormatVersion)
     .sort((a,b) => a.dataFormatVersion - b.dataFormatVersion)
+  // console.log('selectedMigrationList', selectedMigrationList.map(({dataFormatVersion}) => dataFormatVersion))
 
   await selectedMigrationList.reduce(
     (promiseChain, migration) => promiseChain.then(
@@ -48,9 +48,9 @@ export async function runMigrations() {
           await migration.runMigration()
           console.log(`Migration ${migration.dataFormatVersion} done`)
 
-          actualFormat = stepFormat
+          actualFormat = migration.dataFormatVersion
           await setOptions({
-            [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
+            [INTERNAL_VALUES.DATA_FORMAT]: migration.dataFormatVersion,
           })
         }
       }
