@@ -85,10 +85,6 @@ const TAG_LIST_PINNED_TAGS_POSITION_OPTIONS = {
   TOP: 'TOP',
   WITH_RECENT: 'WITH_RECENT',
 }
-const SHOW_VISITED_OPTIONS = {
-  ALWAYS: 'ALWAYS',
-  IF_NO_OTHER: 'IF_NO_OTHER',
-}
 
 const USER_OPTION_META = {
   CLEAR_URL_ON_PAGE_OPEN: {
@@ -121,9 +117,6 @@ const USER_OPTION_META = {
   },
   MARK_CLOSED_PAGE_AS_VISITED: {
     default: false
-  },
-  SHOW_VISITED: {
-    default: SHOW_VISITED_OPTIONS.IF_NO_OTHER
   },
   SHOW_BOOKMARK_TITLE: {
     default: false
@@ -170,10 +163,13 @@ const USER_OPTION_META = {
   MARK_VISITED_LINKS: {
     default: false
   },
+  CLOSE_DUPLICATE_TABS_ON_OPEN_URL: {
+    default: false
+  },
 }
 
 // used for migrations
-const DATA_FORMAT = 20260215;
+const DATA_FORMAT = 20261201;
 
 const INTERNAL_VALUES_META = {
   TAG_LIST_IS_OPEN: {
@@ -246,7 +242,6 @@ const INTERNAL_VALUES = Object.fromEntries(
   // 'contextMenu.controller',
   // 'extensionSettings.js',
   // 'find-folder.js',
-  // 'folder-create.js',
   // 'folder-ignore.js',
   // 'folderCreator.js',
   // 'folderQueue.js',
@@ -522,11 +517,7 @@ const HOST_URL_SETTINGS_SHORT = Object.assign(
   urlSettingsEnt,
 )
 
-// used in ../api-mid/tagList-getRecent/getRecentList()
-// used in ../api-mid/tagList-getRecent/filterFolders()
-// ../bookmark-search/getParentFolderList()
-// addBookmarkParentInfo() -> getBookmarkListWithParent() -> ../api/urlEvents._removeBookmarksByPatterns()
-async function getBookmarkNodeList(idList) {
+async function getBookmarkNodeList(idList) {
   if (!(Array.isArray(idList) && idList.length > 0)) {
     return []
   }
@@ -707,6 +698,7 @@ function isCorrectIconDirectiveValue(str) {
 }
 const MS_DIFF_FOR_SINGLE_BKM = 80
 
+// eslint-disable-next-line no-unused-vars
 function debounce(func, timeout = 300){
   let timer;
 
@@ -1615,8 +1607,10 @@ const DATED_TEMPLATE_OPENED = 'opened @D'
 const DATED_TEMPLATE_VISITED = 'visited @D'
 const DATED_TEMPLATE_DONE = 'DONE @D'
 
-const DATED_TEMPLATE_SELECTED = 'selected @D'
-const DATED_TEMPLATE_CONTINUE = 'continue @D'
+// const DATED_TEMPLATE_SELECTED = 'selected @D'
+// const DATED_TEMPLATE_CONTINUE = 'continue @D'
+
+const STATE_TITLE = 'yyyy-@State'
 const datedTemplatesInDatedRootServiceSet = new Set([
   DATED_TEMPLATE_VISITED,
   DATED_TEMPLATE_OPENED,
@@ -1683,6 +1677,15 @@ function getNewDatedTitle(datedTemplate) {
     onlyTitle: `${fixedPart} ${sToday}`,
     objDirectives
   })
+}
+function getNewDatedTitleSimple(datedTemplate) {
+  const { onlyTitle }  = getTitleDetails(datedTemplate)
+  const fixedPart = onlyTitle
+
+  const today = new Date()
+  const sToday = dateFormatter.format(today).replaceAll('/', '-')
+
+  return `${fixedPart} ${sToday}`
 }
 
 const getDateFromDatedTitle = (title) => {
@@ -3632,8 +3635,6 @@ async function findChildFolder({ title, parentId }) {
 }
 
 async function getFolderInOthers(title) {
-  // const onlyTitle = getTitleDetails(title).onlyTitle
-
   const folder = await findChildFolder({ title, parentId: rootFolders.OTHER_BOOKMARKS_FOLDER_ID })
 
   return folder
@@ -3647,9 +3648,7 @@ async function getFolderInOthers(title) {
 // }
 
 async function getFolderInBar(title) {
-  const onlyTitle = getTitleDetails(title).onlyTitle
-
-  const folder = await findChildFolder({ title: onlyTitle, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
+  const folder = await findChildFolder({ title, parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID })
 
   return folder
 }
@@ -3657,13 +3656,6 @@ async function getFolderInBar(title) {
 async function findFolderMultiWay(title) {
   logFF('findFolder 00 title', title)
   let foundItem
-
-  foundItem = await getFolderInOthers(title)
-  logFF('findFolder 11 in Others', foundItem)
-  if (foundItem && (foundItem.title.endsWith(' #top') || foundItem.title.includes(' #top '))) {
-    foundItem = await getFolderInBar(title)
-    logFF('findFolder 11 in Bar', foundItem)
-  }
 
   if (!foundItem) {
     foundItem = await findTitleNormalized(title)
@@ -3790,10 +3782,10 @@ async function findFolderMultiWay(title) {
   }
 
   async provideFolderInBar(title) {
-    const onlyTitle = getTitleDetails(title).onlyTitle
-    let folder = await getFolderInBar(onlyTitle)
+    let folder = await getFolderInBar(title)
 
     if (!folder) {
+      const onlyTitle = getTitleDetails(title).onlyTitle
       folder = await this.createFolderInParent({
         title: onlyTitle,
         parentId: rootFolders.BOOKMARKS_BAR_FOLDER_ID
@@ -3803,6 +3795,7 @@ async function findFolderMultiWay(title) {
     return folder
   }
   async moveFolderAfterRename({ id, parentId, title, index }) {
+    // console.log('moveFolderAfterRename 00', title, parentId)
     const moveArgs = {}
     const settings = await extensionSettings.get()
     const folderInfo = await this.getFolderInfoWithParentId(title)
@@ -3854,13 +3847,24 @@ async function findFolderMultiWay(title) {
   }
 
   async findFolderInBookmarks(title) {
-    const folder = await findFolderMultiWay(title)
+    let folder = await getFolderInOthers(title)
+    let isProvideFolderInBar = false
+    if (folder) {
+      isProvideFolderInBar = (folder.title.endsWith(' #top') || folder.title.includes(' #top '))
+        || (title.endsWith(' #top') || title.includes(' #top '))
+    } else {
+      folder = await findFolderMultiWay(title)
+    }
 
     if (folder) {
       const mergedTitle = await this.mergeFolderTitleToNode({
         folder,
         newTitle: title,
       })
+
+      if (isProvideFolderInBar) {
+        folder = await this.provideFolderInBar(mergedTitle)
+      }
 
       const {
         objDirectives
@@ -3901,6 +3905,7 @@ async function findFolderMultiWay(title) {
     return folder
   }
   async createFolderInBookmarks(title) {
+    // console.log('createFolderInBookmarks 00', title)
     const folderInfo = await this.getFolderInfoWithParentId(title)
     let folder = await this.createFolderInParent(folderInfo)
 
@@ -4188,17 +4193,28 @@ async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
     templateInfoList.map(({ templateId, templateTitle, templateColor, icon }) => [templateTitle, { templateId, templateColor, icon }])
   )
 
-  resultBookmarkList = resultBookmarkList.map((obj) => (obj.templateTitle
-    ? Object.assign({}, obj, {
-      templateId: templateTitleMap[obj.templateTitle].templateId,
-      color: templateTitleMap[obj.templateTitle].templateColor || obj.color,
-      icon: templateTitleMap[obj.templateTitle].icon || obj.icon,
-      isInternal: isVisitedDatedTemplate(obj.templateTitle)
-    })
-    : obj
-  ))
+  resultBookmarkList = resultBookmarkList.map((obj) => {
 
-  return resultBookmarkList.toSorted((a,b) => -((a.templateId ? 1: 0) - (b.templateId ? 1: 0)))
+    const newObj = Object.assign({}, obj)
+
+    if (newObj.parentTitleOnly == 'yyyy-@State') {
+      newObj.parentTitleOnly = newObj.title
+      newObj.isInternal = true
+      newObj.isWf = true
+    }
+
+    if (obj.templateTitle) {
+      newObj.templateId = templateTitleMap[newObj.templateTitle].templateId,
+      newObj.color = templateTitleMap[newObj.templateTitle].templateColor || newObj.color
+      newObj.icon = templateTitleMap[newObj.templateTitle].icon || newObj.icon
+      newObj.isInternal = isVisitedDatedTemplate(newObj.templateTitle)
+      newObj.isWf = true
+    }
+
+    return newObj
+  })
+
+  return resultBookmarkList.toSorted((a,b) => -((a.isWf ? 1: 0) - (b.isWf ? 1: 0)))
 }
 
 // addBookmarkParentTitle
@@ -4243,7 +4259,8 @@ async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
         icon: bookmark.icon,
     }));
 }
-async function getDirectBookmarkList(url) {
+async function getDirectBookmarkList({ url, isShowTitle }) {
+  // TODO feature use
   if (url.startsWith('chrome:') || url.startsWith('about:')) {
     return []
   }
@@ -4253,19 +4270,26 @@ async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
 
   const selectedBookmarkList = listWithTemplate
     .filter(({ parentTitle }) => !(parentTitle.endsWith(' #top') || parentTitle.includes(' #top ')))
-    .map((bookmark) => ({
+    .map((bookmark) => {
+      const bkmData = {
         id: bookmark.id,
-        title: bookmark.title,
         parentId: bookmark.parentId,
-        parentTitle: bookmark.parentTitleOnly,
+        parentTitle: bookmark.parentTitleOnly == 'yyyy-@State' ? bookmark.title : bookmark.parentTitleOnly,
         parentColor: formatColorDirectiveValue(bookmark.color),
         icon: bookmark.icon,
         path: bookmark.path,
         templateId: bookmark.templateId,
         templateTitle: bookmark.templateTitle,
         onlyTitle: bookmark.onlyTitle,
-        isInternal: bookmark.isInternal,
-      }));
+        isInternal: bookmark.isInternal || bookmark.parentTitleOnly == 'yyyy-@State',
+      }
+
+      if (isShowTitle) {
+        bkmData['title'] = bookmark.title
+      }
+
+      return bkmData
+    });
 
   return selectedBookmarkList
 }
@@ -4325,8 +4349,10 @@ async function createBookmarkIgnoreInController({
 
   ignoreBkmControllerApiActionSet.addIgnoreCreate(options)
 
-  await browser.bookmarks.create(options)
+  const newBkm = await browser.bookmarks.create(options)
   logBI('createBookmarkIgnoreInController 99')
+
+  return newBkm
 }
 
 async function moveBookmarkIgnoreInController({ id, parentId, index }) {
@@ -4399,6 +4425,7 @@ async function removePreviousDatedBookmarks({ url, template }) {
   )
 }
 
+// eslint-disable-next-line no-unused-vars
 async function removeDatedBookmarksForTemplate({ url, template }) {
   const removeFolderList = await getDatedBookmarkList({ url, template })
 
@@ -4470,9 +4497,7 @@ class UrlEvents {
     this.deleteListOnVisit = userSettings[USER_OPTION.DELETE_BOOKMARK_ON_VISITING_LIST]
   }
 
-  async onPageReady({ tabId, url }) {
-    this.onVisitUrl({ url })
-
+  async clearUrlInTab({ tabId, url }) {
     if (!this.isOnClearUrl) {
       return
     }
@@ -4575,11 +4600,7 @@ function isBookmarkCreatedWithApi({ parentId, url }) {
   return parentId == lastCreatedBkmParentId && url == lastCreatedBkmUrl
 }
 
-async function createBookmarkWithApi({
-  parentId,
-  url,
-  title,
-}) {
+async function createBookmarkWithApi({ parentId, url, title }) {
   // logCBK('createBookmarkWithApi() 00', parentId, url)
   lastCreatedBkmParentId = parentId
   lastCreatedBkmUrl = url
@@ -4589,7 +4610,7 @@ async function createBookmarkWithApi({
 
   await createBookmarkIgnoreInController({
     parentId,
-    index: 0,
+    // index: 0,
     url,
     title,
   })
@@ -4602,36 +4623,35 @@ async function createBookmarkWithApi({
   );
 }
 
-async function createBookmarkWithParentId({ parentId, url, title, parentTitle: inParentTitle }) {
-  // optional params
-  let parentTitle = inParentTitle
-
-  if (!parentTitle) {
-    const [parentNode] = await browser.bookmarks.get(parentId)
-    parentTitle = parentNode.title
-  }
-  // logCBK('createBookmarkWithParentId() 00', parentId, `"${parentTitle}"`, url)
+async function createBookmarkWithParentId({ parentId, url, title }) {
+  const [parentNode] = await browser.bookmarks.get(parentId)
+  const parentTitle = parentNode.title
 
   const isDatedTemplate = isDatedFolderTemplate(parentTitle)
 
   if (isDatedTemplate) {
+
     const datedTitle = getNewDatedTitle(parentTitle)
     const datedFolder = await folderCreator.createFolder(datedTitle)
     await createBookmarkWithApi({ parentId: datedFolder.id, url, title })
     await removePreviousDatedBookmarks({ url, template: parentTitle })
-
-    if (!isVisitedDatedTemplate(parentTitle)) {
-      await tagList.addTag({ parentId, parentTitle })
-    }
   } else {
+
     await createBookmarkWithApi({ parentId, url, title })
-    await tagList.addTag({ parentId, parentTitle })
   }
 
+  await tagList.addTag({ parentId, parentTitle })
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
 
-async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
+async function createBookmarkWithParentTitle({ parentTitle, url, title }) {
+
+  const { id: parentId } = await folderCreator.createFolder(parentTitle)
+  await createBookmarkWithParentId({ parentId, url, title })
+}
+
+// async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
+async function afterUserCreatedBookmarkInGUI({ parentId, id, url}) {
   const [parentNode] = await browser.bookmarks.get(parentId)
   const parentTitle = parentNode.title
 
@@ -4648,84 +4668,91 @@ async function afterUserCreatedBookmarkInGUI({ parentId, id, url, index }) {
 
     await removePreviousDatedBookmarks({ url, template: parentTitle })
 
-    if (!isVisitedDatedTemplate(parentTitle)) {
-      await tagList.addTag({ parentId, parentTitle })
-    }
-  } else {
-    if (index !== 0) {
-      await moveBookmarkIgnoreInController({ id, index: 0 })
-    }
-
-    await tagList.addTag({ parentId, parentTitle })
+  // } else {
+  //   if (index !== 0) {
+  //     await moveBookmarkIgnoreInController({ id, index: 0 })
+  //   }
   }
 
+  await tagList.addTag({ parentId, parentTitle })
   urlEvents.onCreateBookmark({ url, parentTitle })
 }
+async function getStateBookmarkList({ url, template }) {
+  const { id: parentId } = await folderCreator.createFolder(STATE_TITLE)
 
-async function createBookmark({ parentId, parentTitle, url, title }) {
+  const listByUrl = await browser.bookmarks.search({ url })
+  const filteredList = listByUrl
+    .filter((bkm) => bkm.parentId == parentId)
+    .filter(({ title }) => isDatedTitleForTemplate({ title, template }))
 
-  if (parentId) {
-    await createBookmarkWithParentId({ parentId, url, title })
-  } else if (parentTitle) {
-    const { id: parentId } = await folderCreator.createFolder(parentTitle)
-
-    await createBookmarkWithParentId({
-      parentId,
-      url,
-      title,
-      parentTitle,
-    })
-  } else {
-    throw new Error('createBookmark() must use parentId or parentTitle')
-  }
+  return filteredList
 }
-async function createBookmarkOpened({ url, title }) {
-  const list = await getDatedBookmarkList({ url, template: DATED_TEMPLATE_VISITED })
+
+async function removeStateBookmarksForTemplate({ url, template }) {
+  const removeFolderList = await getStateBookmarkList({ url, template })
+
+  await Promise.all(
+    removeFolderList.map(
+      ({ id }) => removeBookmark(id)
+    )
+  )
+}
+
+async function createStateBookmarkWithParentTitle({ parentTitle, url, title }) {
+
+  const { id: parentId } = await folderCreator.createFolder(parentTitle)
+
+  const newBkm = await createBookmarkIgnoreInController({
+    parentId,
+    index: 0,
+    url,
+    title,
+  })
+
+  return newBkm
+}
+
+async function createStateBookmarkOpened(url) {
+  const list = await getStateBookmarkList({ url, template: DATED_TEMPLATE_VISITED })
 
   if (0 < list.length) {
     return
   }
 
-  await createBookmark({ url, title, parentTitle: DATED_TEMPLATE_OPENED })
+  const title = getNewDatedTitleSimple(DATED_TEMPLATE_OPENED)
+  await createStateBookmarkWithParentTitle({ url, title, parentTitle: STATE_TITLE, index: 0 })
 }
 
-async function createBookmarkVisited({ url, title }) {
-  await createBookmark({ url, title, parentTitle: DATED_TEMPLATE_VISITED })
+async function createStateBookmarkVisited(url) {
+  const title = getNewDatedTitleSimple(DATED_TEMPLATE_VISITED)
+  const { id } = await createStateBookmarkWithParentTitle({ url, title, parentTitle: STATE_TITLE, index: 0 })
 
   // visited replaces opened
-  await removeDatedBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })
-}
-const logVU = makeLogFunction({ module: 'visited-urls.js' })
+  await removeStateBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })
 
-const URL_MARK_OPTIONS = {
-  OPENED: 'OPENED',
-  VISITED: 'VISITED',
+  const visitedList = await getStateBookmarkList({ url, template: DATED_TEMPLATE_VISITED })
+  const removeList = visitedList
+    .filter((bkm) => bkm.title == title)
+    .filter((bkm) => bkm.id != id)
+
+  await Promise.all(
+    removeList.map(
+      ({ id }) => removeBookmark(id)
+    )
+  )
 }
 
-class VisitedUrls {
+class UrlState {
   constructor () {
     this.isOn = false
-
-    this.cacheVisitedUrls = new CacheWithLimit({ name: 'cacheVisitedUrls', size: 500 });
-    this.cacheTabId = new CacheWithLimit({ name: 'cacheVisitedTabIds', size: 500 });
   }
 
   useSettings({ isOn }) {
-    logVU("useSettings", { isOn })
     this.isOn = isOn
-
-    if (!this.isOn) {
-      this.cacheVisitedUrls.clear()
-      this.cacheTabId.clear()
-    }
   }
 
-  async _markUrl({ url, title, mark }) {
+  async markUrlOpened(url) {
     if (!this.isOn) {
-      return
-    }
-
-    if (!url) {
       return
     }
 
@@ -4733,126 +4760,11 @@ class VisitedUrls {
       return
     }
 
-    switch (mark) {
-      case URL_MARK_OPTIONS.VISITED: {
-        logVU("**** _markUrl 11 VISITED", url)
-        await createBookmarkVisited({ url, title })
-        break
-      }
-      case URL_MARK_OPTIONS.OPENED: {
-        logVU("**** _markUrl 11 OPENED", url)
-        await createBookmarkOpened({ url, title })
-        break
-      }
-    }
+    await createStateBookmarkOpened(url)
   }
 
-  _onReplaceUrlInActiveTab({
-    tabId,
-    oldUrl: inOldUrl,
-    oldTitle,
-    newUrl: inNewUrl,
-    newTitle,
-  }) {
-    const oldUrl = removeQueryParamsIfTarget(inOldUrl);
-    const newUrl = removeQueryParamsIfTarget(inNewUrl);
-    logVU("_onReplaceUrlInTab 11/1", tabId, oldUrl)
-    logVU("_onReplaceUrlInTab 11/2", tabId, newUrl)
-
-    if (oldUrl == newUrl) {
-      return
-    }
-
-    // mark oldUrl as visited
-    // const title = this.cacheVisitedUrls.get(oldUrl)
-    // logVU("_onReplaceUrlInTab 22", 'title', title)
-
-    // logVU("_onReplaceUrlInTab 22 oldTitle", oldTitle)
-    if (oldUrl && oldTitle) {
-      // logVU("_onReplaceUrlInTab 222")
-      this._markUrl({ url: oldUrl, title: oldTitle, mark: URL_MARK_OPTIONS.VISITED })
-    }
-
-    // mark newUrl as activated
-    if (newUrl) {
-      // logVU("_onReplaceUrlInTab 33 newTitle", newTitle)
-      this.cacheVisitedUrls.add(newUrl, newTitle)
-    }
-  }
-
-  _debouncedReplaceUrl = debounce(this._onReplaceUrlInActiveTab.bind(this), 40)
-
-  updateTab(tabId, changeInfo, isActiveTab) {
-    logVU("_onUpdateTab 00", tabId, changeInfo)
-
-    let beforeData = this.cacheTabId.get(tabId)
-    const updateObj = {}
-
-    // if (changeInfo?.status == 'loading' && changeInfo?.url) {
-    if (changeInfo?.status && changeInfo?.url) {
-      if (changeInfo.url !== beforeData?.url) {
-        updateObj.time = Date.now()
-
-        if (beforeData) {
-          updateObj.before = {
-            url: beforeData.url,
-            title: beforeData.title,
-          }
-
-          delete beforeData.before
-        }
-
-        beforeData = undefined
-      }
-    }
-
-    if (changeInfo?.status == 'complete') {
-      updateObj.isComplete = true
-    }
-
-    if (changeInfo?.url) {
-      updateObj.url = changeInfo?.url
-    }
-
-    if (changeInfo?.title) {
-      updateObj.title = changeInfo?.title
-    }
-
-    if (Object.keys(updateObj).length == 0) {
-      return
-    }
-
-    const afterData = {
-      ...beforeData,
-      ...updateObj,
-    }
-    logVU("_onUpdateTab 55", tabId, afterData)
-
-    this.cacheTabId.add(tabId, afterData)
-
-    if (updateObj.title) {
-      const { url } = afterData
-
-      if (url) {
-        if (this.cacheVisitedUrls.has(url)) {
-          this.cacheVisitedUrls.add(url, updateObj.title)
-        }
-      }
-    }
-
-    if (isActiveTab && afterData.url && afterData.title != undefined && afterData.isComplete) {
-      this._debouncedReplaceUrl({
-        tabId,
-        oldUrl: afterData?.before?.url,
-        oldTitle: afterData?.before?.title,
-        newUrl: afterData.url,
-        newTitle: afterData.title,
-      })
-    }
-  }
-
-  visitTab(tabId, url, title) {
-    if (!url) {
+  async markUrlVisited(url) {
+    if (!this.isOn) {
       return
     }
 
@@ -4860,39 +4772,12 @@ class VisitedUrls {
       return
     }
 
-    logVU("visitTab 00-", url, "-", title, "-")
-    const cleanedUrl = removeQueryParamsIfTarget(url);
-
-    this.cacheVisitedUrls.add(cleanedUrl, title)
-    // this.cacheTabId.add(tabId, { url: cleanedUrl, title })
-  }
-
-  async closeTab(tabId) {
-    logVU("closeTab 11", tabId)
-    const cachedTabData = this.cacheTabId.get(tabId)
-    logVU("closeTab 22 cachedTabData", cachedTabData)
-
-    if (!cachedTabData) {
-      return
-    }
-    const { url, title: cachedTitle } = cachedTabData
-    logVU("closeTab 33", url)
-    const title = cachedTitle || url
-
-    if (this.cacheVisitedUrls.has(url)) {
-      logVU("closeTab 44", title)
-      await this._markUrl({ url, title, mark: URL_MARK_OPTIONS.VISITED })
-    } else {
-      logVU("closeTab 55", title)
-      await this._markUrl({ url, title, mark: URL_MARK_OPTIONS.OPENED })
-    }
-
-    this.cacheTabId.delete(tabId)
-    logVU("closeTab 99", tabId)
+    await createStateBookmarkVisited(url)
   }
 }
 
-const visitedUrls = new VisitedUrls()
+
+const urlState = new UrlState()
 const logIX = makeLogFunction({ module: 'init-extension' })
 
 async function createContextMenu(settings) {
@@ -4962,7 +4847,7 @@ async function initFromUserOptions() {
       isOn: userSettings[USER_OPTION.USE_TAG_LIST],
       userSettings,
     }),
-    visitedUrls.useSettings({
+    urlState.useSettings({
       isOn: userSettings[USER_OPTION.MARK_CLOSED_PAGE_AS_VISITED],
     }),
     urlEvents.useSettings({
@@ -5244,37 +5129,20 @@ async function updateTab({ tabId, url, debugCaller }) {
 
   const userSettings = await extensionSettings.get()
 
+  // TODO feature use
   if (!userSettings[USER_OPTION.USE_FOR_LOCALHOST] && isLocalhostUrl(url)) {
     await page.updateBookmarkInfoInPage({ tabId, data: { isUseExtension: false } })
 
     return
   }
 
-  const bookmarkList = await getDirectBookmarkList(url)
-
-  let filteredBookmarkList = bookmarkList
-  if (userSettings[USER_OPTION.SHOW_VISITED] === SHOW_VISITED_OPTIONS.IF_NO_OTHER) {
-    const testBookmarkList = bookmarkList.filter(({ templateTitle }) => !isVisitedDatedTemplate(templateTitle))
-
-    if (0 < testBookmarkList.length) {
-      filteredBookmarkList = testBookmarkList
-    }
-  }
-
   const isShowTitle = userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE]
-  const selectedBookmarkList = filteredBookmarkList
-    .map((bookmark) => {
-      if (!isShowTitle) {
-        delete bookmark.title
-      }
-
-      return bookmark
-    });
+  const bookmarkList = await getDirectBookmarkList({ url, isShowTitle })
 
   const data = {
-    bookmarkList: selectedBookmarkList,
+    bookmarkList,
     fontSize: userSettings[USER_OPTION.FONT_SIZE],
-    isShowTitle: userSettings[USER_OPTION.SHOW_BOOKMARK_TITLE],
+    isShowTitle,
 
     tagList: tagList.list,
     tagListAction: userSettings[USER_OPTION.TAG_LIST_ACTION],
@@ -5394,7 +5262,7 @@ async function onMoveBookmark(task) {
 
     if (isReplaceMoveToCreate) {
       await moveBookmarkIgnoreInController({ id: bookmarkId, parentId: oldParentId, index: oldIndex })
-      await createBookmark({ parentId, url, title })
+      await createBookmarkWithParentId({ parentId, url, title })
     }
   }
 
@@ -5717,7 +5585,7 @@ async function mergeChildFolders({ parentId }) {
 
   await moveTaskList.reduce(
     (promiseChain, { fromNode, toNode }) => promiseChain.then(
-      () => moveFolderContentToStart(fromNode.id, toNode.id)
+      () => moveFolderContentToEnd(fromNode.id, toNode.id)
     ),
     Promise.resolve(),
   );
@@ -6395,7 +6263,7 @@ function fromOldTitleToNewTitle(str) {
   return `${fixed} ${date} ${weekday} ${order}`
 }
 
-async function migration20250520() {
+async function runMigration20250520() {
 
   const renameList = []
 
@@ -6421,6 +6289,11 @@ async function migration20250520() {
     Promise.resolve(),
   );
 }
+
+const migration20250520 = {
+  dataFormatVersion: 20250520,
+  runMigration: runMigration20250520,
+}
 function transformValue(value) {
   if (typeof value ==='string') {
     return {
@@ -6432,7 +6305,7 @@ async function migration20250520() {
   return value
 }
 
-async function migration20250706() {
+async function runMigration20250706() {
   const savedObj = await getOptions([
     INTERNAL_VALUES.TAG_LIST_FIXED_MAP,
   ]);
@@ -6446,6 +6319,11 @@ async function migration20250706() {
   await setOptions({
     [INTERNAL_VALUES.TAG_LIST_FIXED_MAP]: newFixedTagObject,
   })
+}
+
+const migration20250706 = {
+  dataFormatVersion: 20250706,
+  runMigration: runMigration20250706,
 }
 function isOldTopFolder(folderName) {
   const name = folderName.trim().toLowerCase()
@@ -6467,7 +6345,7 @@ function fromOldTopFolderToNew(title) {
   return getTitleWithDirectives({ onlyTitle, objDirectives })
 }
 
-async function migration20260104() {
+async function runMigration20260104() {
   // dated folder new format: #o:
 
   const renameList = []
@@ -6493,6 +6371,11 @@ async function migration20260104() {
     ),
     Promise.resolve(),
   );
+}
+
+const migration20260104 = {
+  dataFormatVersion: 20260104,
+  runMigration: runMigration20260104,
 }
 function isOldDatedFolderTitleNoDirective(str) {
   const partList = str.split(' ')
@@ -6521,7 +6404,7 @@ function fromOldTitleToNewTitleWithDirective(str) {
   return `${fixed} ${date} ${weekday} #o:${order}`
 }
 
-async function migration20260105() {
+async function runMigration20260105() {
   // dated folder new format: #o:
 
   const renameList = []
@@ -6547,6 +6430,11 @@ async function migration20260105() {
     ),
     Promise.resolve(),
   );
+}
+
+const migration20260105 = {
+  dataFormatVersion: 20260105,
+  runMigration: runMigration20260105,
 }
 function isOldDatedFolderTitleWithWeekday(str) {
   const partList = str.split(' ')
@@ -6577,7 +6465,7 @@ function fromOldTitleToNewTitleWithoutWeekday(str) {
   return `${fixed} ${date} ${order}`
 }
 
-async function migration20260215() {
+async function runMigration20260215() {
   const renameList = []
 
   async function onFolder({ folder, level }) {
@@ -6602,61 +6490,71 @@ async function migration20260215() {
     Promise.resolve(),
   );
 }
-async function migration({ from }) {
+
+const migration20260215 = {
+  dataFormatVersion: 20260215,
+  runMigration: runMigration20260215,
+}
+//zz-bookmark-info--unclassified -> '@ unclassified'
+async function runMigration20261201() {
+  const oldTitle = 'zz-bookmark-info--unclassified'
+  const newTitle = '@ unclassified'
+
+  const folder = await getFolderInOthers(oldTitle)
+
+  if (folder) {
+    await updateFolderIgnoreInController({ id: folder.id,  title: newTitle })
+  }
+}
+
+const migration20261201 = {
+  dataFormatVersion: 20261201,
+  runMigration: runMigration20261201,
+}
+const migrationList = [
+  migration20250520,
+  migration20250706,
+  migration20260104,
+  migration20260105,
+  migration20260215,
+  migration20261201,
+]
+
+async function runMigrations() {
   let actualFormat
-  let stepFormat
 
-  actualFormat = from
+  const savedObj = await getOptions([
+    INTERNAL_VALUES.DATA_FORMAT,
+  ]);
 
-  stepFormat = 20250520
-  if (actualFormat < stepFormat) {
-    await migration20250520()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
+  if (savedObj[INTERNAL_VALUES.DATA_FORMAT] == DATA_FORMAT) {
+    return
   }
 
-  stepFormat = 20250706
-  if (actualFormat < stepFormat) {
-    await migration20250706()
+  actualFormat = savedObj[INTERNAL_VALUES.DATA_FORMAT]
 
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
+  const selectedMigrationList = migrationList
+    .filter(Boolean)
+    .filter(a => actualFormat < a.dataFormatVersion)
+    .sort((a,b) => a.dataFormatVersion - b.dataFormatVersion)
+  // console.log('selectedMigrationList', selectedMigrationList.map(({dataFormatVersion}) => dataFormatVersion))
 
-  stepFormat = 20260104
-  if (actualFormat < stepFormat) {
-    await migration20260104()
+  await selectedMigrationList.reduce(
+    (promiseChain, migration) => promiseChain.then(
+      async () => {
+        if (actualFormat < migration.dataFormatVersion) {
+          await migration.runMigration()
+          console.log(`Migration ${migration.dataFormatVersion} done`)
 
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
-
-  stepFormat = 20260105
-  if (actualFormat < stepFormat) {
-    await migration20260105()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
-
-  stepFormat = 20260215
-  if (actualFormat < stepFormat) {
-    await migration20260215()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
+          actualFormat = migration.dataFormatVersion
+          await setOptions({
+            [INTERNAL_VALUES.DATA_FORMAT]: migration.dataFormatVersion,
+          })
+        }
+      }
+    ),
+    Promise.resolve(),
+  );
 }
 
 async function startAddBookmarkFromSelection() {
@@ -6971,21 +6869,13 @@ const logIMT = makeLogFunction({ module: 'incoming-message.js/TAB_IS_READY' })
 const HandlersWithUpdateTab = {
   [EXTENSION_MSG_ID.ADD_BOOKMARK_FOLDER_BY_ID]: async ({ parentId, url, title }) => {
     logIM('runtime.onMessage ADD_BOOKMARK_FOLDER_BY_ID');
-    await createBookmark({
-      parentId,
-      title,
-      url,
-    })
+    await createBookmarkWithParentId({ parentId, url, title })
   },
   [EXTENSION_MSG_ID.ADD_BOOKMARK_FOLDER_BY_NAME]: async ({ parentTitleList, url, title }) => {
     logIM('runtime.onMessage ADD_BOOKMARK_FOLDER_BY_NAME', parentTitleList);
 
     await Promise.allSettled(parentTitleList.map(
-      (parentTitle) => createBookmark({
-        parentTitle,
-        url,
-        title,
-      })
+      (parentTitle) => createBookmarkWithParentTitle({ parentTitle, url, title })
     ))
   },
   [EXTENSION_MSG_ID.DELETE_BOOKMARK]: async ({ bookmarkId }) => {
@@ -7019,7 +6909,8 @@ const OtherHandlers = {
     if (tabId === memo.activeTabId) {
       logIMT('runtime.onMessage TAB_IS_READY 11');
 
-      urlEvents.onPageReady({ tabId, url })
+      urlEvents.onVisitUrl({ url })
+      urlEvents.clearUrlInTab({ tabId, url })
 
       updateActiveTab({
         tabId,
@@ -7113,13 +7004,10 @@ async function onStartup() {
   });
 
   const savedObj = await getOptions([
-    INTERNAL_VALUES.DATA_FORMAT,
     USER_OPTION.USE_FLAT_FOLDER_STRUCTURE,
   ]);
 
-  if (savedObj[INTERNAL_VALUES.DATA_FORMAT] !== DATA_FORMAT) {
-    await migration({ from: savedObj[INTERNAL_VALUES.DATA_FORMAT] })
-  }
+  await runMigrations()
 
   if (savedObj[USER_OPTION.USE_FLAT_FOLDER_STRUCTURE]) {
     await orderBookmarkTree()
@@ -7146,7 +7034,7 @@ const runtimeController = {
     ]);
 
     if (savedObj[INTERNAL_VALUES.DATA_FORMAT] !== DATA_FORMAT) {
-      await migration({ from: savedObj[INTERNAL_VALUES.DATA_FORMAT] })
+      await runMigrations()
 
       if (savedObj[USER_OPTION.USE_FLAT_FOLDER_STRUCTURE]) {
         orderBookmarkTree()
@@ -7193,9 +7081,11 @@ const tabsController = {
     logTC('tabs.onUpdated 00 ------changeInfo', changeInfo);
     // logTC('tabs.onUpdated 00 ------Tab', Tab);
 
+    let settings
+
     if (changeInfo?.url) {
       const newUrl = changeInfo.url
-      const settings = await extensionSettings.get()
+      settings = await extensionSettings.get()
 
       if (settings[USER_OPTION.YOUTUBE_REDIRECT_CHANNEL_TO_VIDEOS]) {
         if (isYouTubeChannelWithoutSubdir(newUrl)) {
@@ -7221,7 +7111,8 @@ const tabsController = {
     if (Tab.active && changeInfo?.status == 'complete') {
       memo.activeTabUrl = Tab.url
 
-      urlEvents.onPageReady({ tabId, url: Tab.url })
+      urlEvents.onVisitUrl({ url: Tab.url })
+      urlEvents.clearUrlInTab({ tabId, url: Tab.url })
 
       updateActiveTab({
         tabId,
@@ -7229,10 +7120,35 @@ const tabsController = {
       })
     }
 
-    const toChangeInfo = changeInfo?.status == 'complete'
-      ? { title: Tab.title, ...changeInfo,  }
-      : changeInfo
-    visitedUrls.updateTab(tabId, toChangeInfo, Tab.active);
+    if (changeInfo?.url) {
+      if (Tab.active) {
+        // if (changeInfo?.status == 'complete') {
+
+        // }
+        urlState.markUrlVisited(changeInfo?.url)
+      } else {
+        urlState.markUrlOpened(changeInfo?.url)
+      }
+
+      if (settings[USER_OPTION.CLOSE_DUPLICATE_TABS_ON_OPEN_URL]) {
+        console.log('11', Tab)
+
+        const tabList = await browser.tabs.query({ url: changeInfo.url });
+        const filteredTabList = tabList
+          .filter((item) => item.id != tabId)
+          .filter((item) => !(item.url == 'chrome://newtab/' || item.url == 'about:newtab'))
+          .filter((item) => item.index != Tab.index - 1)
+
+        console.log('22', filteredTabList)
+
+        if (0 < filteredTabList.length) {
+          await browser.tabs.remove(
+            filteredTabList.map(({ id }) => id)
+          )
+        }
+      }
+
+    }
   },
   async onActivated({ tabId }) {
     logTC('tabs.onActivated 00', 'memo[\'activeTabId\'] <=', tabId);
@@ -7260,7 +7176,11 @@ const tabsController = {
 
         // QUESTION: on open windows with stored tabs. every tab is activated?
         // firefox: only one active tab
-        visitedUrls.visitTab(tabId, memo.activeTabUrl, Tab.title)
+
+        if (Tab.url) {
+          urlState.markUrlVisited(Tab.url)
+        }
+
         urlEvents.onVisitUrl({ url: memo.activeTabUrl })
       }
     } catch (er) {
@@ -7272,8 +7192,6 @@ const tabsController = {
     // 1) manually close active tab
     // 2) manually close not active tab
     // 3) close tab on close window = 1)
-
-    await visitedUrls.closeTab(tabId)
   }
 }
 const logWC = makeLogFunction({ module: 'windows.controller' })

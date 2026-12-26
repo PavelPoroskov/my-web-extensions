@@ -1,6 +1,7 @@
 
 const MS_DIFF_FOR_SINGLE_BKM = 80
 
+// eslint-disable-next-line no-unused-vars
 export function debounce(func, timeout = 300){
   let timer;
 

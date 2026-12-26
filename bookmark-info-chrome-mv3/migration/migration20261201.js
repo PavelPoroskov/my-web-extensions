@@ -7,7 +7,7 @@ import {
 } from '../bookmark-controller-api/index.js'
 
 //zz-bookmark-info--unclassified -> '@ unclassified'
-async function runMigration() {
+async function runMigration20261201() {
   const oldTitle = 'zz-bookmark-info--unclassified'
   const newTitle = '@ unclassified'
 
@@ -18,8 +18,8 @@ async function runMigration() {
   }
 }
 
-export default {
+export const migration20261201 = {
   dataFormatVersion: 20261201,
-  runMigration,
+  runMigration: runMigration20261201,
 }
 

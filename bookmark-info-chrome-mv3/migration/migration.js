@@ -6,12 +6,12 @@ import {
   getOptions,
   setOptions,
 } from '../api-low/index.js'
-import migration20250520 from './migration20250520.js'
-import migration20250706 from './migration20250706.js'
-import migration20260104 from './migration20260104.js'
-import migration20260105 from './migration20260105.js'
-import migration20260215 from './migration20260215.js'
-import migration20261201 from './migration20261201.js'
+import { migration20250520 } from './migration20250520.js'
+import { migration20250706 } from './migration20250706.js'
+import { migration20260104 } from './migration20260104.js'
+import { migration20260105 } from './migration20260105.js'
+import { migration20260215 } from './migration20260215.js'
+import { migration20261201 } from './migration20261201.js'
 
 const migrationList = [
   migration20250520,

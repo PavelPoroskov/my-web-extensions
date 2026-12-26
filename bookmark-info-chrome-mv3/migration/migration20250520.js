@@ -39,7 +39,7 @@ function fromOldTitleToNewTitle(str) {
   return `${fixed} ${date} ${weekday} ${order}`
 }
 
-async function runMigration() {
+async function runMigration20250520() {
 
   const renameList = []
 
@@ -66,7 +66,7 @@ async function runMigration() {
   );
 }
 
-export default {
+export const migration20250520 = {
   dataFormatVersion: 20250520,
-  runMigration,
+  runMigration: runMigration20250520,
 }

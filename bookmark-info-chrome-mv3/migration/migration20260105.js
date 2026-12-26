@@ -39,7 +39,7 @@ function fromOldTitleToNewTitleWithDirective(str) {
   return `${fixed} ${date} ${weekday} #o:${order}`
 }
 
-async function runMigration() {
+async function runMigration20260105() {
   // dated folder new format: #o:
 
   const renameList = []
@@ -67,7 +67,7 @@ async function runMigration() {
   );
 }
 
-export default {
+export const migration20260105 = {
   dataFormatVersion: 20260105,
-  runMigration,
+  runMigration: runMigration20260105,
 }

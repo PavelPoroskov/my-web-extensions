@@ -36,6 +36,7 @@ export async function removePreviousDatedBookmarks({ url, template }) {
   )
 }
 
+// eslint-disable-next-line no-unused-vars
 export async function removeDatedBookmarksForTemplate({ url, template }) {
   const removeFolderList = await getDatedBookmarkList({ url, template })
 

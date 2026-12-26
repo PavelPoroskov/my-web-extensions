@@ -225,12 +225,12 @@ function restoreOptions(settings) {
   element.checked = settings[optionId];
   element.addEventListener('change', makeSaveCheckboxHandler(optionId) );
 
-  optionId = USER_OPTION.SHOW_VISITED;
+
+  optionId = USER_OPTION.CLOSE_DUPLICATE_TABS_ON_OPEN_URL;
   domId = `#${optionId}`
   element = document.querySelector(domId)
-  element.value = settings[optionId];
-  element.addEventListener('change', makeSaveSelectHandler(optionId) );
-
+  element.checked = settings[optionId];
+  element.addEventListener('change', makeSaveCheckboxHandler(optionId) );
 
   optionId = USER_OPTION.DELETE_BOOKMARK_ON_CREATING;
   domId = `#${optionId}`
