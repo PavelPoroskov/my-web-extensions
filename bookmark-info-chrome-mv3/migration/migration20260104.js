@@ -29,7 +29,7 @@ function fromOldTopFolderToNew(title) {
   return getTitleWithDirectives({ onlyTitle, objDirectives })
 }
 
-export async function migration20260104() {
+async function runMigration() {
   // dated folder new format: #o:
 
   const renameList = []
@@ -55,4 +55,9 @@ export async function migration20260104() {
     ),
     Promise.resolve(),
   );
+}
+
+export default {
+  dataFormatVersion: 20260104,
+  runMigration,
 }

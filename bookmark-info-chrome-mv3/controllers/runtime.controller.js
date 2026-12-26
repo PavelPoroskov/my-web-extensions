@@ -1,6 +1,6 @@
 import { updateActiveTab } from '../api/index.js'
 import { orderBookmarkTree } from '../bookmark-tree/index.js'
-import { migration } from '../migration/index.js'
+import { runMigrations } from '../migration/index.js'
 import {
   DATA_FORMAT,
   INTERNAL_VALUES,
@@ -24,13 +24,10 @@ async function onStartup() {
   });
 
   const savedObj = await getOptions([
-    INTERNAL_VALUES.DATA_FORMAT,
     USER_OPTION.USE_FLAT_FOLDER_STRUCTURE,
   ]);
 
-  if (savedObj[INTERNAL_VALUES.DATA_FORMAT] !== DATA_FORMAT) {
-    await migration({ from: savedObj[INTERNAL_VALUES.DATA_FORMAT] })
-  }
+  await runMigrations()
 
   if (savedObj[USER_OPTION.USE_FLAT_FOLDER_STRUCTURE]) {
     await orderBookmarkTree()
@@ -57,7 +54,7 @@ export const runtimeController = {
     ]);
 
     if (savedObj[INTERNAL_VALUES.DATA_FORMAT] !== DATA_FORMAT) {
-      await migration({ from: savedObj[INTERNAL_VALUES.DATA_FORMAT] })
+      await runMigrations()
 
       if (savedObj[USER_OPTION.USE_FLAT_FOLDER_STRUCTURE]) {
         orderBookmarkTree()

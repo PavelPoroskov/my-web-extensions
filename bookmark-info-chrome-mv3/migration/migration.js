@@ -1,70 +1,58 @@
 import {
+  DATA_FORMAT,
   INTERNAL_VALUES,
 } from '../constant/index.js'
 import {
+  getOptions,
   setOptions,
-  // makeLogFunction,
 } from '../api-low/index.js'
-import { migration20250520 } from './migration20250520.js'
-import { migration20250706 } from './migration20250706.js'
-import { migration20260104 } from './migration20260104.js'
-import { migration20260105 } from './migration20260105.js'
-import { migration20260215 } from './migration20260215.js'
+import migration20250520 from './migration20250520.js'
+import migration20250706 from './migration20250706.js'
+import migration20260104 from './migration20260104.js'
+import migration20260105 from './migration20260105.js'
+import migration20260215 from './migration20260215.js'
 
+const migrationList = [
+  migration20250520,
+  migration20250706,
+  migration20260104,
+  migration20260105,
+  migration20260215,
+]
 
-export async function migration({ from }) {
+export async function runMigrations() {
   let actualFormat
   let stepFormat
 
-  actualFormat = from
+  const savedObj = await getOptions([
+    INTERNAL_VALUES.DATA_FORMAT,
+  ]);
 
-  stepFormat = 20250520
-  if (actualFormat < stepFormat) {
-    await migration20250520()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
+  if (savedObj[INTERNAL_VALUES.DATA_FORMAT] == DATA_FORMAT) {
+    return
   }
 
-  stepFormat = 20250706
-  if (actualFormat < stepFormat) {
-    await migration20250706()
+  actualFormat = savedObj[INTERNAL_VALUES.DATA_FORMAT]
 
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
+  const selectedMigrationList = migrationList
+    .filter(Boolean)
+    .filter(a => actualFormat < a.dataFormatVersion)
+    .sort((a,b) => a.dataFormatVersion - b.dataFormatVersion)
 
-  stepFormat = 20260104
-  if (actualFormat < stepFormat) {
-    await migration20260104()
+  await selectedMigrationList.reduce(
+    (promiseChain, migration) => promiseChain.then(
+      async () => {
+        if (actualFormat < migration.dataFormatVersion) {
+          await migration.runMigration()
+          console.log(`Migration ${migration.dataFormatVersion} done`)
 
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
-
-  stepFormat = 20260105
-  if (actualFormat < stepFormat) {
-    await migration20260105()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
-
-  stepFormat = 20260215
-  if (actualFormat < stepFormat) {
-    await migration20260215()
-
-    actualFormat = stepFormat
-    await setOptions({
-      [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
-    })
-  }
+          actualFormat = stepFormat
+          await setOptions({
+            [INTERNAL_VALUES.DATA_FORMAT]: actualFormat,
+          })
+        }
+      }
+    ),
+    Promise.resolve(),
+  );
 }

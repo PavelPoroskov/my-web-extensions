@@ -41,7 +41,7 @@ function fromOldTitleToNewTitleWithoutWeekday(str) {
   return `${fixed} ${date} ${order}`
 }
 
-export async function migration20260215() {
+async function runMigration() {
   const renameList = []
 
   async function onFolder({ folder, level }) {
@@ -65,4 +65,9 @@ export async function migration20260215() {
     ),
     Promise.resolve(),
   );
+}
+
+export default {
+  dataFormatVersion: 20260215,
+  runMigration,
 }

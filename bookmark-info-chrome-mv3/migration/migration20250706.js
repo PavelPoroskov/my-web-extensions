@@ -17,7 +17,7 @@ function transformValue(value) {
   return value
 }
 
-export async function migration20250706() {
+async function runMigration() {
   const savedObj = await getOptions([
     INTERNAL_VALUES.TAG_LIST_FIXED_MAP,
   ]);
@@ -31,4 +31,9 @@ export async function migration20250706() {
   await setOptions({
     [INTERNAL_VALUES.TAG_LIST_FIXED_MAP]: newFixedTagObject,
   })
+}
+
+export default {
+  dataFormatVersion: 20250706,
+  runMigration,
 }
