@@ -82,15 +82,11 @@ export const tabsController = {
       }
 
       if (settings[USER_OPTION.CLOSE_DUPLICATE_TABS_ON_OPEN_URL]) {
-        console.log('11', Tab)
-
         const tabList = await chrome.tabs.query({ url: changeInfo.url });
         const filteredTabList = tabList
           .filter((item) => item.id != tabId)
           .filter((item) => !(item.url == 'chrome://newtab/' || item.url == 'about:newtab'))
           .filter((item) => item.index != Tab.index - 1)
-
-        console.log('22', filteredTabList)
 
         if (0 < filteredTabList.length) {
           await chrome.tabs.remove(
