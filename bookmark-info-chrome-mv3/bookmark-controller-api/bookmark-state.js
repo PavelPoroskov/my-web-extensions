@@ -40,12 +40,14 @@ async function createStateBookmarkWithParentTitle({ parentTitle, url, title }) {
 
   const { id: parentId } = await folderCreator.createFolder(parentTitle)
 
-  await createBookmarkIgnoreInController({
+  const newBkm = await createBookmarkIgnoreInController({
     parentId,
     index: 0,
     url,
     title,
   })
+
+  return newBkm
 }
 
 async function createStateBookmarkOpened(url) {
@@ -61,12 +63,22 @@ async function createStateBookmarkOpened(url) {
 
 async function createStateBookmarkVisited(url) {
   const title = getNewDatedTitleSimple(DATED_TEMPLATE_VISITED)
-  await createStateBookmarkWithParentTitle({ url, title, parentTitle: STATE_TITLE, index: 0 })
+  const { id } = await createStateBookmarkWithParentTitle({ url, title, parentTitle: STATE_TITLE, index: 0 })
 
   // visited replaces opened
   await removeStateBookmarksForTemplate({ url, template: DATED_TEMPLATE_OPENED })
-}
 
+  const visitedList = await getStateBookmarkList({ url, template: DATED_TEMPLATE_VISITED })
+  const removeList = visitedList
+    .filter((bkm) => bkm.title == title)
+    .filter((bkm) => bkm.id != id)
+
+  await Promise.all(
+    removeList.map(
+      ({ id }) => removeBookmark(id)
+    )
+  )
+}
 
 class UrlState {
   constructor () {
@@ -82,11 +94,19 @@ class UrlState {
       return
     }
 
-    await  createStateBookmarkOpened(url)
+    if (url.startsWith('chrome:') || url.startsWith('about:')) {
+      return
+    }
+
+    await createStateBookmarkOpened(url)
   }
 
   async markUrlVisited(url) {
     if (!this.isOn) {
+      return
+    }
+
+    if (url.startsWith('chrome:') || url.startsWith('about:')) {
       return
     }
 

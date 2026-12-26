@@ -20,14 +20,14 @@ export async function getDirectBookmarkList({ url, isShowTitle }) {
       const bkmData = {
         id: bookmark.id,
         parentId: bookmark.parentId,
-        parentTitle: bookmark.parentTitleOnly,
+        parentTitle: bookmark.parentTitleOnly == 'yyyy-@State' ? bookmark.title : bookmark.parentTitleOnly,
         parentColor: formatColorDirectiveValue(bookmark.color),
         icon: bookmark.icon,
         path: bookmark.path,
         templateId: bookmark.templateId,
         templateTitle: bookmark.templateTitle,
         onlyTitle: bookmark.onlyTitle,
-        isInternal: bookmark.isInternal,
+        isInternal: bookmark.isInternal || bookmark.parentTitleOnly == 'yyyy-@State',
       }
 
       if (isShowTitle) {

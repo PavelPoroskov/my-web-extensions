@@ -170,17 +170,28 @@ export async function addFieldsToBookmarkList(bookmarkList, addFieldList = []) {
     templateInfoList.map(({ templateId, templateTitle, templateColor, icon }) => [templateTitle, { templateId, templateColor, icon }])
   )
 
-  resultBookmarkList = resultBookmarkList.map((obj) => (obj.templateTitle
-    ? Object.assign({}, obj, {
-      templateId: templateTitleMap[obj.templateTitle].templateId,
-      color: templateTitleMap[obj.templateTitle].templateColor || obj.color,
-      icon: templateTitleMap[obj.templateTitle].icon || obj.icon,
-      isInternal: isVisitedDatedTemplate(obj.templateTitle)
-    })
-    : obj
-  ))
+  resultBookmarkList = resultBookmarkList.map((obj) => {
 
-  return resultBookmarkList.toSorted((a,b) => -((a.templateId ? 1: 0) - (b.templateId ? 1: 0)))
+    const newObj = Object.assign({}, obj)
+
+    if (newObj.parentTitleOnly == 'yyyy-@State') {
+      newObj.parentTitleOnly = newObj.title
+      newObj.isInternal = true
+      newObj.isWf = true
+    }
+
+    if (obj.templateTitle) {
+      newObj.templateId = templateTitleMap[newObj.templateTitle].templateId,
+      newObj.color = templateTitleMap[newObj.templateTitle].templateColor || newObj.color
+      newObj.icon = templateTitleMap[newObj.templateTitle].icon || newObj.icon
+      newObj.isInternal = isVisitedDatedTemplate(newObj.templateTitle)
+      newObj.isWf = true
+    }
+
+    return newObj
+  })
+
+  return resultBookmarkList.toSorted((a,b) => -((a.isWf ? 1: 0) - (b.isWf ? 1: 0)))
 }
 
 // addBookmarkParentTitle

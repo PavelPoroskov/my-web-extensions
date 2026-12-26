@@ -21,8 +21,10 @@ export async function createBookmarkIgnoreInController({
 
   ignoreBkmControllerApiActionSet.addIgnoreCreate(options)
 
-  await chrome.bookmarks.create(options)
+  const newBkm = await chrome.bookmarks.create(options)
   logBI('createBookmarkIgnoreInController 99')
+
+  return newBkm
 }
 
 export async function moveBookmarkIgnoreInController({ id, parentId, index }) {
